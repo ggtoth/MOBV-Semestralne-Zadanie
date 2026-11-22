@@ -1,0 +1,70 @@
+package sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.lobby
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.repository.QuizNetworkRepository
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizCategory
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizDifficulty
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizMode
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizSetupConfig
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizType
+import javax.inject.Inject
+
+sealed interface CategoriesUiState {
+    object Loading : CategoriesUiState
+    data class Success(val categories: List<QuizCategory>) : CategoriesUiState
+    data class Error(val message: String) : CategoriesUiState
+}
+
+@HiltViewModel
+class QuizLobbyViewModel @Inject constructor(
+    private val quizNetworkRepository: QuizNetworkRepository
+) : ViewModel() {
+
+    private val _categoriesState = MutableStateFlow<CategoriesUiState>(CategoriesUiState.Loading)
+    val categoriesState: StateFlow<CategoriesUiState> = _categoriesState.asStateFlow()
+
+    private val _quizConfig = MutableStateFlow(QuizSetupConfig())
+    val quizConfig: StateFlow<QuizSetupConfig> = _quizConfig.asStateFlow()
+
+    init {
+        fetchCategories()
+    }
+
+    fun fetchCategories() {
+        viewModelScope.launch {
+            _categoriesState.value = CategoriesUiState.Loading
+            quizNetworkRepository.getCategories()
+                .onSuccess { categories ->
+                    _categoriesState.value = CategoriesUiState.Success(categories)
+                }
+                .onFailure { exception ->
+                    _categoriesState.value = CategoriesUiState.Error(
+                        exception.localizedMessage ?: "Failed to load categories"
+                    )
+                }
+        }
+    }
+
+    fun selectCategory(category: QuizCategory?) {
+        _quizConfig.update { it.copy(category = category) }
+    }
+
+    fun selectDifficulty(difficulty: QuizDifficulty) {
+        _quizConfig.update { it.copy(difficulty = difficulty) }
+    }
+
+    fun selectType(type: QuizType) {
+        _quizConfig.update { it.copy(type = type) }
+    }
+
+    fun selectMode(mode: QuizMode) {
+        _quizConfig.update { it.copy(mode = mode) }
+    }
+}

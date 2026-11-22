@@ -1,11 +1,13 @@
 package sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.navigation
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -20,7 +22,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.datastore.UserPreferencesRepository
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizSetupConfig
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.UserProfile
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game.QuizGameScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.lobby.LobbyScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.onboarding.OnboardingScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.profile.ProfileScreen
@@ -30,17 +34,18 @@ sealed class Screen(val route: String) {
     object Onboarding : Screen("onboarding")
     object Lobby : Screen("lobby")
     object Profile : Screen("profile")
+    object Game : Screen("game")
 }
 
 @HiltViewModel
 class MainNavViewModel @Inject constructor(
     userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
-    val userProfileState: StateFlow<UserProfile?> = userPreferencesRepository.userProfileFlow
+    val userProfileState: StateFlow<UserProfile> = userPreferencesRepository.userProfileFlow
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = null
+            initialValue = UserProfile()
         )
 }
 
@@ -49,54 +54,64 @@ fun AppNavigation(
     navController: NavHostController = rememberNavController(),
     mainViewModel: MainNavViewModel = hiltViewModel()
 ) {
-    val userProfileState by mainViewModel.userProfileState.collectAsStateWithLifecycle()
+    val userProfile by mainViewModel.userProfileState.collectAsStateWithLifecycle()
+    var activeQuizConfig by remember { mutableStateOf(QuizSetupConfig()) }
 
-    val profile = userProfileState
-    if (profile == null) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator()
-        }
-        return
-    }
-
-    val startDestination = if (profile.isOnboardingCompleted) {
+    val startDestination = if (userProfile.isOnboardingCompleted) {
         Screen.Lobby.route
     } else {
         Screen.Onboarding.route
     }
 
-    NavHost(
-        navController = navController,
-        startDestination = startDestination
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
     ) {
-        composable(Screen.Onboarding.route) {
-            OnboardingScreen(
-                onOnboardingFinished = {
-                    navController.navigate(Screen.Lobby.route) {
-                        popUpTo(Screen.Onboarding.route) { inclusive = true }
+        NavHost(
+            navController = navController,
+            startDestination = startDestination
+        ) {
+            composable(Screen.Onboarding.route) {
+                OnboardingScreen(
+                    onOnboardingFinished = {
+                        navController.navigate(Screen.Lobby.route) {
+                            popUpTo(Screen.Onboarding.route) { inclusive = true }
+                        }
                     }
-                }
-            )
-        }
+                )
+            }
 
-        composable(Screen.Lobby.route) {
-            LobbyScreen(
-                userProfile = profile,
-                onNavigateToProfile = {
-                    navController.navigate(Screen.Profile.route)
-                }
-            )
-        }
+            composable(Screen.Lobby.route) {
+                LobbyScreen(
+                    userProfile = userProfile,
+                    onNavigateToProfile = {
+                        navController.navigate(Screen.Profile.route)
+                    },
+                    onStartQuiz = { config ->
+                        activeQuizConfig = config
+                        navController.navigate(Screen.Game.route)
+                    }
+                )
+            }
 
-        composable(Screen.Profile.route) {
-            ProfileScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
-                }
-            )
+            composable(Screen.Profile.route) {
+                ProfileScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(Screen.Game.route) {
+                QuizGameScreen(
+                    quizConfig = activeQuizConfig,
+                    onNavigateToLobby = {
+                        navController.navigate(Screen.Lobby.route) {
+                            popUpTo(Screen.Game.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
         }
     }
 }

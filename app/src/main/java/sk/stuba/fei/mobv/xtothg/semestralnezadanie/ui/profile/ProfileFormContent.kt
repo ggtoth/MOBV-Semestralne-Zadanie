@@ -4,14 +4,11 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -29,10 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import coil.compose.rememberAsyncImagePainter
 
 @Composable
 fun ProfileFormContent(
@@ -57,37 +51,11 @@ fun ProfileFormContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Profile Avatar Preview
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (customPhotoUri != null) {
-                Image(
-                    painter = rememberAsyncImagePainter(customPhotoUri),
-                    contentDescription = "Profile Photo",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(100.dp)
-                        .clip(CircleShape)
-                        .border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                )
-            } else {
-                val avatar = AvatarUtils.getPresetAvatarById(selectedAvatarId)
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier
-                        .size(100.dp)
-                        .border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                ) {
-                    Icon(
-                        imageVector = avatar.icon,
-                        contentDescription = avatar.name,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier
-                            .padding(20.dp)
-                            .fillMaxSize()
-                    )
-                }
-            }
-        }
+        val activeAvatarUri = customPhotoUri?.toString() ?: selectedAvatarId
+        AvatarImage(
+            avatarUri = activeAvatarUri,
+            size = 100.dp
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
 
