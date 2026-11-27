@@ -1,12 +1,12 @@
 package sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.lobby
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -31,12 +33,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -46,17 +49,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizDifficulty
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizMode
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizOption
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizSetupConfig
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizType
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.UserProfile
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.profile.AvatarImage
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LobbyScreen(
     userProfile: UserProfile,
@@ -214,19 +220,11 @@ fun LobbyScreen(
                 color = MaterialTheme.colorScheme.primary
             )
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                QuizDifficulty.entries.forEach { difficulty ->
-                    val isSelected = quizConfig.difficulty == difficulty
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { viewModel.selectDifficulty(difficulty) },
-                        label = { Text(difficulty.displayName) }
-                    )
-                }
-            }
+            SegmentedOptionSelector(
+                options = QuizDifficulty.entries,
+                selectedOption = quizConfig.difficulty,
+                onOptionSelected = { viewModel.selectDifficulty(it) }
+            )
 
             Text(
                 text = "Question Type",
@@ -234,19 +232,11 @@ fun LobbyScreen(
                 color = MaterialTheme.colorScheme.primary
             )
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                QuizType.entries.forEach { type ->
-                    val isSelected = quizConfig.type == type
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { viewModel.selectType(type) },
-                        label = { Text(type.displayName) }
-                    )
-                }
-            }
+            SegmentedOptionSelector(
+                options = QuizType.entries,
+                selectedOption = quizConfig.type,
+                onOptionSelected = { viewModel.selectType(it) }
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -262,6 +252,79 @@ fun LobbyScreen(
                     text = "Start ${quizConfig.mode.displayName}",
                     style = MaterialTheme.typography.titleMedium
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T : QuizOption> SegmentedOptionSelector(
+    options: List<T>,
+    selectedOption: T,
+    onOptionSelected: (T) -> Unit
+) {
+    val anyOption = options.firstOrNull { it.isAny }
+    val subOptions = options.filter { !it.isAny }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+    ) {
+        if (anyOption != null) {
+            val isAnySelected = (selectedOption.id == anyOption.id)
+            Surface(
+                color = if (isAnySelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOptionSelected(anyOption) }
+            ) {
+                Text(
+                    text = anyOption.displayName,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isAnySelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 1.dp)
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            subOptions.forEachIndexed { index, option ->
+                val isSelected = (selectedOption.id == option.id)
+                Surface(
+                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .clickable { onOptionSelected(option) }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = option.displayName,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
+                if (index < subOptions.size - 1) {
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(44.dp)
+                            .background(MaterialTheme.colorScheme.outline)
+                    )
+                }
             }
         }
     }
