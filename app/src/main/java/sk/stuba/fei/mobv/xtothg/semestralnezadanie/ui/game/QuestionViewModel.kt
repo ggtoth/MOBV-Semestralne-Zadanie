@@ -3,6 +3,7 @@ package sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +33,9 @@ sealed interface GameUiState {
         val question: QuizQuestion,
         val selectedOption: String? = null,
         val isAnswerSubmitted: Boolean = false,
+        val isTimedOut: Boolean = false,
+        val timeRemainingSeconds: Int = 15,
+        val timerProgress: Float = 1.0f,
         val score: Int = 0
     ) : GameUiState {
         override val topBarTitle: String
@@ -64,10 +68,12 @@ class GameViewModel @Inject constructor(
     private var currentQuestionIndex = 0
     private var score = 0
     private var startTimeMillis = 0L
+    private var timerJob: Job? = null
     private val answerRecords = mutableListOf<UserAnswerRecord>()
     private lateinit var activeConfig: QuizSetupConfig
 
     fun startQuiz(config: QuizSetupConfig) {
+        stopTimer()
         activeConfig = config
         startTimeMillis = System.currentTimeMillis()
         currentQuestionIndex = 0
@@ -112,16 +118,58 @@ class GameViewModel @Inject constructor(
             question = question,
             selectedOption = null,
             isAnswerSubmitted = false,
+            isTimedOut = false,
+            timeRemainingSeconds = 15,
+            timerProgress = 1.0f,
             score = score
         )
+
+        startTimer()
+    }
+
+    private fun startTimer() {
+        stopTimer()
+        timerJob = viewModelScope.launch {
+            for (remaining in 15 downTo 0) {
+                val currentState = _uiState.value
+                if (currentState is GameUiState.Active && !currentState.isAnswerSubmitted) {
+                    _uiState.value = currentState.copy(
+                        timeRemainingSeconds = remaining,
+                        timerProgress = remaining / 15.0f
+                    )
+                }
+                if (remaining > 0) {
+                    delay(1000L)
+                }
+            }
+
+            // Timeout (0s remaining) -> Auto Submit Incorrect Answer without picking an option
+            val currentState = _uiState.value
+            if (currentState is GameUiState.Active && !currentState.isAnswerSubmitted) {
+                handleOptionSelected(selectedOption = null, isTimeout = true)
+            }
+        }
+    }
+
+    private fun stopTimer() {
+        timerJob?.cancel()
+        timerJob = null
     }
 
     fun selectOption(option: String) {
         val currentState = _uiState.value
         if (currentState !is GameUiState.Active || currentState.isAnswerSubmitted) return
+        handleOptionSelected(selectedOption = option, isTimeout = false)
+    }
+
+    private fun handleOptionSelected(selectedOption: String?, isTimeout: Boolean) {
+        val currentState = _uiState.value
+        if (currentState !is GameUiState.Active) return
+
+        stopTimer()
 
         val question = currentState.question
-        val isCorrect = (option == question.correctAnswer)
+        val isCorrect = !isTimeout && selectedOption != null && selectedOption == question.correctAnswer
 
         if (isCorrect) {
             score++
@@ -130,14 +178,15 @@ class GameViewModel @Inject constructor(
         answerRecords.add(
             UserAnswerRecord(
                 question = question,
-                selectedOption = option,
+                selectedOption = selectedOption,
                 isCorrect = isCorrect
             )
         )
 
         _uiState.value = currentState.copy(
-            selectedOption = option,
+            selectedOption = selectedOption,
             isAnswerSubmitted = true,
+            isTimedOut = isTimeout,
             score = score
         )
 
@@ -157,6 +206,7 @@ class GameViewModel @Inject constructor(
     }
 
     private fun finishQuiz() {
+        stopTimer()
         val duration = (System.currentTimeMillis() - startTimeMillis) / 1000L
         _uiState.value = GameUiState.Completed(
             finalScore = score,
@@ -164,5 +214,10 @@ class GameViewModel @Inject constructor(
             durationSeconds = duration,
             answersSummary = answerRecords.toList()
         )
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        stopTimer()
     }
 }

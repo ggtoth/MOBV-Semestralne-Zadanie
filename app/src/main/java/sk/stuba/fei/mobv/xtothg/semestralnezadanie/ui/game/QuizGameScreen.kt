@@ -25,9 +25,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -152,15 +154,33 @@ private fun QuestionLayout(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Score: ${state.score}",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary
+        // Score & Timer Progress Bar Header
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Score: ${state.score}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = if (state.isTimedOut) "0s" else "${state.timeRemainingSeconds}s",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (state.timeRemainingSeconds <= 3) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                )
+            }
+
+            // Plain progress bar without animation delay
+            LinearProgressIndicator(
+                progress = { state.timerProgress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp),
+                color = if (state.timeRemainingSeconds <= 3) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
         }
 
@@ -213,7 +233,25 @@ private fun QuestionLayout(
                     correctAnswer = state.question.correctAnswer,
                     selectedOption = state.selectedOption,
                     isSubmitted = state.isAnswerSubmitted,
+                    isTimedOut = state.isTimedOut,
                     onSelect = { onOptionSelected(option) }
+                )
+            }
+        }
+
+        // Timed Out Banner Resolution
+        if (state.isTimedOut) {
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Time's Up! You ran out of time.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(14.dp)
                 )
             }
         }
@@ -237,6 +275,7 @@ private fun OptionCard(
     correctAnswer: String,
     selectedOption: String?,
     isSubmitted: Boolean,
+    isTimedOut: Boolean,
     onSelect: () -> Unit
 ) {
     val isThisOptionSelected = (selectedOption == optionText)
@@ -245,6 +284,7 @@ private fun OptionCard(
     val redColor = Color(0xFFC62828)
 
     val containerColor = when {
+        isTimedOut -> MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
         !isSubmitted -> MaterialTheme.colorScheme.surface
         isCorrectOption -> greenColor
         isThisOptionSelected -> redColor
@@ -252,12 +292,14 @@ private fun OptionCard(
     }
 
     val textColor = when {
+        isTimedOut -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
         !isSubmitted -> MaterialTheme.colorScheme.onSurface
         isCorrectOption || isThisOptionSelected -> Color.White
         else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
     }
 
     val strokeColor = when {
+        isTimedOut -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
         !isSubmitted -> MaterialTheme.colorScheme.outline
         isCorrectOption -> greenColor
         isThisOptionSelected -> redColor
@@ -267,7 +309,7 @@ private fun OptionCard(
     OutlinedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = !isSubmitted, onClick = onSelect),
+            .clickable(enabled = !isSubmitted && !isTimedOut, onClick = onSelect),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = containerColor),
         border = BorderStroke(1.5.dp, strokeColor)
