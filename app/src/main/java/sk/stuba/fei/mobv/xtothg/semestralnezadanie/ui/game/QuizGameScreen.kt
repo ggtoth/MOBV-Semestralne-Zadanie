@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,6 +47,7 @@ import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizSetupConfig
 fun QuizGameScreen(
     quizConfig: QuizSetupConfig,
     onNavigateToLobby: () -> Unit,
+    onQuizCompleted: (GameUiState.Completed) -> Unit = {},
     viewModel: GameViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -54,10 +56,17 @@ fun QuizGameScreen(
         viewModel.startQuiz(quizConfig)
     }
 
+    LaunchedEffect(uiState) {
+        val currentState = uiState
+        if (currentState is GameUiState.Completed) {
+            onQuizCompleted(currentState)
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Quiz Game") },
+                title = { Text(text = uiState.topBarTitle, style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateToLobby) {
                         Icon(imageVector = Icons.Default.Close, contentDescription = "Exit Quiz")
@@ -103,8 +112,10 @@ fun QuizGameScreen(
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(20.dp))
-                        Button(onClick = onNavigateToLobby) {
-                            Text("Back to Lobby")
+                        Button(onClick = { viewModel.retryQuiz() }) {
+                            Icon(imageVector = Icons.Default.Refresh, contentDescription = null)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("Retry Network")
                         }
                     }
                 }
@@ -113,6 +124,13 @@ fun QuizGameScreen(
                     QuestionLayout(
                         state = state,
                         onOptionSelected = { option -> viewModel.selectOption(option) },
+                        onNavigateToLobby = onNavigateToLobby
+                    )
+                }
+
+                is GameUiState.Completed -> {
+                    CompletedSummaryView(
+                        state = state,
                         onNavigateToLobby = onNavigateToLobby
                     )
                 }
@@ -134,6 +152,18 @@ private fun QuestionLayout(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Score: ${state.score}",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
         // Question Display Card
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -253,6 +283,50 @@ private fun OptionCard(
                 style = MaterialTheme.typography.bodyLarge,
                 color = textColor
             )
+        }
+    }
+}
+
+@Composable
+private fun CompletedSummaryView(
+    state: GameUiState.Completed,
+    onNavigateToLobby: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "Quiz Completed!",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "Final Score: ${state.finalScore} / ${state.totalQuestionsPlayed}",
+            style = MaterialTheme.typography.titleLarge
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Duration: ${state.durationSeconds}s",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = onNavigateToLobby,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Back to Lobby")
         }
     }
 }
