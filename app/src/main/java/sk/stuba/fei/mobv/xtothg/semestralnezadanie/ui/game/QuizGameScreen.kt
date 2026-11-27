@@ -1,6 +1,9 @@
 package sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,39 +11,53 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizSetupConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuizGameScreen(
     quizConfig: QuizSetupConfig,
-    onNavigateToLobby: () -> Unit
+    onNavigateToLobby: () -> Unit,
+    viewModel: GameViewModel = hiltViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(quizConfig) {
+        viewModel.startQuiz(quizConfig)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Active Quiz Game") },
+                title = { Text("Quiz Game") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateToLobby) {
                         Icon(imageVector = Icons.Default.Close, contentDescription = "Exit Quiz")
@@ -49,87 +66,193 @@ fun QuizGameScreen(
             )
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(24.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "Quiz Game Screen (Placeholder)",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Interactive 15s Countdown & Questions",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Chosen Parameters Summary Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                ),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "Chosen Configuration:",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    ConfigRow(label = "Mode", value = quizConfig.mode.displayName)
-                    ConfigRow(label = "Category", value = quizConfig.category?.name ?: "Any Category")
-                    ConfigRow(label = "Difficulty", value = quizConfig.difficulty.displayName)
-                    ConfigRow(label = "Question Type", value = quizConfig.type.displayName)
+            when (val state = uiState) {
+                is GameUiState.Loading -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(48.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "Loading question...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(32.dp))
+                is GameUiState.Error -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = state.message,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Button(onClick = onNavigateToLobby) {
+                            Text("Back to Lobby")
+                        }
+                    }
+                }
 
-            Button(
-                onClick = onNavigateToLobby,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Text(text = "Exit Quiz to Lobby")
+                is GameUiState.Active -> {
+                    QuestionLayout(
+                        state = state,
+                        onOptionSelected = { option -> viewModel.selectOption(option) },
+                        onNavigateToLobby = onNavigateToLobby
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ConfigRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+private fun QuestionLayout(
+    state: GameUiState.Active,
+    onOptionSelected: (String) -> Unit,
+    onNavigateToLobby: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleSmall
-        )
+        // Question Display Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            ),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = state.question.category,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Difficulty: ${state.question.difficulty.uppercase()}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = state.question.question,
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // Options List for the Question
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            state.question.allShuffledOptions.forEach { option ->
+                OptionCard(
+                    optionText = option,
+                    correctAnswer = state.question.correctAnswer,
+                    selectedOption = state.selectedOption,
+                    isSubmitted = state.isAnswerSubmitted,
+                    onSelect = { onOptionSelected(option) }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(
+            onClick = onNavigateToLobby,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+        ) {
+            Text(text = "Exit to Lobby")
+        }
+    }
+}
+
+@Composable
+private fun OptionCard(
+    optionText: String,
+    correctAnswer: String,
+    selectedOption: String?,
+    isSubmitted: Boolean,
+    onSelect: () -> Unit
+) {
+    val isThisOptionSelected = (selectedOption == optionText)
+    val isCorrectOption = (optionText == correctAnswer)
+    val greenColor = Color(0xFF2E7D32)
+    val redColor = Color(0xFFC62828)
+
+    val containerColor = when {
+        !isSubmitted -> MaterialTheme.colorScheme.surface
+        isCorrectOption -> greenColor
+        isThisOptionSelected -> redColor
+        else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
+    }
+
+    val textColor = when {
+        !isSubmitted -> MaterialTheme.colorScheme.onSurface
+        isCorrectOption || isThisOptionSelected -> Color.White
+        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+    }
+
+    val strokeColor = when {
+        !isSubmitted -> MaterialTheme.colorScheme.outline
+        isCorrectOption -> greenColor
+        isThisOptionSelected -> redColor
+        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+    }
+
+    OutlinedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = !isSubmitted, onClick = onSelect),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.outlinedCardColors(containerColor = containerColor),
+        border = BorderStroke(1.5.dp, strokeColor)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(
+                text = optionText,
+                style = MaterialTheme.typography.bodyLarge,
+                color = textColor
+            )
+        }
     }
 }
