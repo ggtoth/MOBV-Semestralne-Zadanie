@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.repository.QuizNetworkRepository
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizMode
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizQuestion
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizSetupConfig
 import javax.inject.Inject
@@ -36,10 +37,15 @@ sealed interface GameUiState {
         val isTimedOut: Boolean = false,
         val timeRemainingSeconds: Int = 15,
         val timerProgress: Float = 1.0f,
-        val score: Int = 0
+        val score: Int = 0,
+        val isMarathonMode: Boolean = false
     ) : GameUiState {
         override val topBarTitle: String
-            get() = "Question ${currentQuestionIndex + 1} of $totalQuestionsDisplay"
+            get() = if (isMarathonMode) {
+                "Marathon - Q ${currentQuestionIndex + 1}"
+            } else {
+                "Question ${currentQuestionIndex + 1} of $totalQuestionsDisplay"
+            }
     }
 
     data class Error(val message: String) : GameUiState {
@@ -50,9 +56,10 @@ sealed interface GameUiState {
         val finalScore: Int,
         val totalQuestionsPlayed: Int,
         val durationSeconds: Long,
+        val isMarathonMode: Boolean,
         val answersSummary: List<UserAnswerRecord>
     ) : GameUiState {
-        override val topBarTitle: String = "Quiz Completed"
+        override val topBarTitle: String = if (isMarathonMode) "Marathon Over" else "Quiz Completed"
     }
 }
 
@@ -71,6 +78,7 @@ class GameViewModel @Inject constructor(
     private var timerJob: Job? = null
     private val answerRecords = mutableListOf<UserAnswerRecord>()
     private lateinit var activeConfig: QuizSetupConfig
+    private var isFetchingMoreMarathonQuestions = false
 
     fun startQuiz(config: QuizSetupConfig) {
         stopTimer()
@@ -81,25 +89,9 @@ class GameViewModel @Inject constructor(
         answerRecords.clear()
         questionsList.clear()
 
-        viewModelScope.launch {
-            _uiState.value = GameUiState.Loading
-            quizNetworkRepository.getQuestions(
-                amount = 10,
-                categoryId = activeConfig.category?.id,
-                difficulty = activeConfig.difficulty.apiValue,
-                type = activeConfig.type.apiValue
-            ).onSuccess { fetchedQuestions ->
-                if (fetchedQuestions.isEmpty()) {
-                    _uiState.value = GameUiState.Error("No questions returned for this configuration.")
-                    return@launch
-                }
-                questionsList.addAll(fetchedQuestions)
-                displayCurrentQuestion()
-            }.onFailure { exception ->
-                _uiState.value = GameUiState.Error(
-                    exception.localizedMessage ?: "Failed to fetch quiz questions."
-                )
-            }
+        _uiState.value = GameUiState.Loading
+        fetchQuestionsBatch(amount = 10) {
+            displayCurrentQuestion()
         }
     }
 
@@ -109,22 +101,57 @@ class GameViewModel @Inject constructor(
         }
     }
 
+    private fun fetchQuestionsBatch(amount: Int, onComplete: () -> Unit = {}) {
+        viewModelScope.launch {
+            quizNetworkRepository.getQuestions(
+                amount = amount,
+                categoryId = activeConfig.category?.id,
+                difficulty = activeConfig.difficulty.apiValue,
+                type = activeConfig.type.apiValue
+            ).onSuccess { fetchedQuestions ->
+                if (fetchedQuestions.isEmpty() && questionsList.isEmpty()) {
+                    _uiState.value = GameUiState.Error("No questions returned for this configuration.")
+                    return@launch
+                }
+                questionsList.addAll(fetchedQuestions)
+                onComplete()
+            }.onFailure { exception ->
+                if (questionsList.isEmpty()) {
+                    _uiState.value = GameUiState.Error(
+                        exception.localizedMessage ?: "Failed to fetch quiz questions."
+                    )
+                }
+            }
+        }
+    }
+
     private fun displayCurrentQuestion() {
         val question = questionsList[currentQuestionIndex]
 
         _uiState.value = GameUiState.Active(
             currentQuestionIndex = currentQuestionIndex,
-            totalQuestionsDisplay = questionsList.size,
+            totalQuestionsDisplay = 10, // Does not matter because for marathon this is not used
             question = question,
             selectedOption = null,
             isAnswerSubmitted = false,
             isTimedOut = false,
             timeRemainingSeconds = 15,
             timerProgress = 1.0f,
-            score = score
+            score = score,
+            isMarathonMode = (activeConfig.mode == QuizMode.MARATHON)
         )
 
         startTimer()
+
+        // Background prefetch for Marathon mode when 3 or fewer buffer questions remain
+        // Can sometimes get 429 error in testing! Needed to start ahead in case of errors
+        val remainingBuffer = questionsList.size - currentQuestionIndex
+        if (activeConfig.mode == QuizMode.MARATHON && remainingBuffer <= 3 && !isFetchingMoreMarathonQuestions) {
+            isFetchingMoreMarathonQuestions = true
+            fetchQuestionsBatch(amount = 10) {
+                isFetchingMoreMarathonQuestions = false
+            }
+        }
     }
 
     private fun startTimer() {
@@ -191,8 +218,14 @@ class GameViewModel @Inject constructor(
         )
 
         viewModelScope.launch {
-            delay(1200L) // Visual feedback pause (1.2s)
-            advanceToNextQuestion()
+            delay(1500L) // Pause to show answer / timeout resolution
+
+            if (activeConfig.mode == QuizMode.MARATHON && !isCorrect) {
+                // Marathon Mode: Immediate Game Over on 1st wrong answer!
+                finishQuiz()
+            } else {
+                advanceToNextQuestion()
+            }
         }
     }
 
@@ -212,6 +245,7 @@ class GameViewModel @Inject constructor(
             finalScore = score,
             totalQuestionsPlayed = answerRecords.size,
             durationSeconds = duration,
+            isMarathonMode = (activeConfig.mode == QuizMode.MARATHON),
             answersSummary = answerRecords.toList()
         )
     }
