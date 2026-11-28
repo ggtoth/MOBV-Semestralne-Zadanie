@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,7 +41,6 @@ import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.Question
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultWithAnswers
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.history.components.QuizSummaryCard
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.history.components.StatusBadgeChip
-import sk.stuba.fei.mobv.xtothg.semestralnezadanie.util.HtmlTextDecoder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -121,10 +119,6 @@ private fun QuestionBreakdownCard(
     index: Int,
     questionAnswer: QuestionAnswerEntity
 ) {
-    val decodedQuestion = remember(questionAnswer.questionText) {
-        HtmlTextDecoder.decode(questionAnswer.questionText)
-    }
-
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -157,7 +151,7 @@ private fun QuestionBreakdownCard(
                 )
             }
 
-            Text(text = decodedQuestion, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(text = questionAnswer.questionText, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 questionAnswer.options.forEach { optionText ->
@@ -187,7 +181,6 @@ private fun BreakdownOptionRow(
     selectedAnswer: String?,
     isQuestionCorrect: Boolean
 ) {
-    val decodedOption = remember(optionText) { HtmlTextDecoder.decode(optionText) }
     val isCorrect = optionText == correctAnswer
     val isSelected = optionText == selectedAnswer
 
@@ -224,7 +217,7 @@ private fun BreakdownOptionRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = decodedOption,
+                text = optionText,
                 style = MaterialTheme.typography.bodyMedium,
                 color = style.textColor,
                 fontWeight = if (isCorrect || isSelected) FontWeight.Bold else FontWeight.Normal,
