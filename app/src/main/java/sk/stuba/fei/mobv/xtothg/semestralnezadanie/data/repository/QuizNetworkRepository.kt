@@ -47,7 +47,12 @@ class QuizNetworkRepository @Inject constructor(
                 val decodedCorrectAnswer = HtmlTextDecoder.decode(dto.correctAnswer)
                 val decodedIncorrectAnswers = dto.incorrectAnswers.map { HtmlTextDecoder.decode(it) }
 
-                val allOptions = (decodedIncorrectAnswers + decodedCorrectAnswer).shuffled()
+                // Don't shuffle True or False questions
+                val allOptions = if (dto.type.equals("boolean", ignoreCase = true)) {
+                    listOf("True", "False")
+                } else {
+                    (decodedIncorrectAnswers + decodedCorrectAnswer).shuffled()
+                }
 
                 QuizQuestion(
                     category = HtmlTextDecoder.decode(dto.category),
