@@ -255,6 +255,20 @@ private fun QuestionLayout(
     }
 }
 
+private enum class OptionVisualState {
+    TIMED_OUT,
+    UNANSWERED,
+    CORRECT,
+    INCORRECT_SELECTED,
+    DISABLED
+}
+
+private data class OptionCardColors(
+    val container: Color,
+    val content: Color,
+    val border: Color
+)
+
 @Composable
 private fun OptionCard(
     optionText: String,
@@ -264,32 +278,38 @@ private fun OptionCard(
     isTimedOut: Boolean,
     onSelect: () -> Unit
 ) {
-    val isThisOptionSelected = (selectedOption == optionText)
-    val isCorrectOption = (optionText == correctAnswer)
+    val visualState = when {
+        isTimedOut -> OptionVisualState.TIMED_OUT
+        !isSubmitted -> OptionVisualState.UNANSWERED
+        optionText == correctAnswer -> OptionVisualState.CORRECT
+        optionText == selectedOption -> OptionVisualState.INCORRECT_SELECTED
+        else -> OptionVisualState.DISABLED
+    }
+
     val greenColor = Color(0xFF2E7D32)
     val redColor = Color(0xFFC62828)
-
-    val containerColor = when {
-        isTimedOut -> MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
-        !isSubmitted -> MaterialTheme.colorScheme.surface
-        isCorrectOption -> greenColor
-        isThisOptionSelected -> redColor
-        else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
-    }
-
-    val textColor = when {
-        isTimedOut -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-        !isSubmitted -> MaterialTheme.colorScheme.onSurface
-        isCorrectOption || isThisOptionSelected -> Color.White
-        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-    }
-
-    val strokeColor = when {
-        isTimedOut -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-        !isSubmitted -> MaterialTheme.colorScheme.outline
-        isCorrectOption -> greenColor
-        isThisOptionSelected -> redColor
-        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+    val fadedSurface = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
+    val colors = when (visualState) {
+        OptionVisualState.TIMED_OUT, OptionVisualState.DISABLED -> OptionCardColors(
+            container = fadedSurface,
+            content = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+            border = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+        )
+        OptionVisualState.UNANSWERED -> OptionCardColors(
+            container = MaterialTheme.colorScheme.surface,
+            content = MaterialTheme.colorScheme.onSurface,
+            border = MaterialTheme.colorScheme.outline
+        )
+        OptionVisualState.CORRECT -> OptionCardColors(
+            container = greenColor,
+            content = Color.White,
+            border = greenColor
+        )
+        OptionVisualState.INCORRECT_SELECTED -> OptionCardColors(
+            container = redColor,
+            content = Color.White,
+            border = redColor
+        )
     }
 
     OutlinedCard(
@@ -297,8 +317,8 @@ private fun OptionCard(
             .fillMaxWidth()
             .clickable(enabled = !isSubmitted && !isTimedOut, onClick = onSelect),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.outlinedCardColors(containerColor = containerColor),
-        border = BorderStroke(1.5.dp, strokeColor)
+        colors = CardDefaults.outlinedCardColors(containerColor = colors.container),
+        border = BorderStroke(1.5.dp, colors.border)
     ) {
         Box(
             modifier = Modifier
@@ -309,7 +329,7 @@ private fun OptionCard(
             Text(
                 text = optionText,
                 style = MaterialTheme.typography.bodyLarge,
-                color = textColor
+                color = colors.content
             )
         }
     }
