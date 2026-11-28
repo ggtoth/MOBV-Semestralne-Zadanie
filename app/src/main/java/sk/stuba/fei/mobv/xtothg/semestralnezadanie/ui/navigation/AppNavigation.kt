@@ -24,10 +24,12 @@ import kotlinx.coroutines.flow.stateIn
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.datastore.UserPreferencesRepository
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizSetupConfig
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.UserProfile
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game.GameUiState
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game.QuizGameScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.lobby.LobbyScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.onboarding.OnboardingScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.profile.ProfileScreen
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.results.ResultsScreen
 import javax.inject.Inject
 
 sealed class Screen(val route: String) {
@@ -35,6 +37,7 @@ sealed class Screen(val route: String) {
     object Lobby : Screen("lobby")
     object Profile : Screen("profile")
     object Game : Screen("game")
+    object Results : Screen("results")
 }
 
 @HiltViewModel
@@ -56,6 +59,7 @@ fun AppNavigation(
 ) {
     val userProfile by mainViewModel.userProfileState.collectAsStateWithLifecycle()
     var activeQuizConfig by remember { mutableStateOf(QuizSetupConfig()) }
+    var completedQuizState by remember { mutableStateOf<GameUiState.Completed?>(null) }
 
     val startDestination = if (userProfile.isOnboardingCompleted) {
         Screen.Lobby.route
@@ -109,8 +113,28 @@ fun AppNavigation(
                         navController.navigate(Screen.Lobby.route) {
                             popUpTo(Screen.Game.route) { inclusive = true }
                         }
+                    },
+                    onQuizCompleted = { completedState ->
+                        completedQuizState = completedState
+                        navController.navigate(Screen.Results.route) {
+                            popUpTo(Screen.Game.route) { inclusive = true }
+                        }
                     }
                 )
+            }
+
+            composable(Screen.Results.route) {
+                val completedState = completedQuizState
+                if (completedState != null) {
+                    ResultsScreen(
+                        completedState = completedState,
+                        onNavigateToLobby = {
+                            navController.navigate(Screen.Lobby.route) {
+                                popUpTo(Screen.Results.route) { inclusive = true }
+                            }
+                        }
+                    )
+                }
             }
         }
     }

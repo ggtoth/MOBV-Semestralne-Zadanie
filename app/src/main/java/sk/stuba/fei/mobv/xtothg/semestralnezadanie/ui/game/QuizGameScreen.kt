@@ -83,19 +83,13 @@ fun QuizGameScreen(
                 .padding(innerPadding)
         ) {
             when (val state = uiState) {
-                is GameUiState.Loading -> {
+                is GameUiState.Loading, is GameUiState.Completed -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(48.dp))
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "Loading question...",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
 
@@ -126,13 +120,6 @@ fun QuizGameScreen(
                     QuestionLayout(
                         state = state,
                         onOptionSelected = { option -> viewModel.selectOption(option) },
-                        onNavigateToLobby = onNavigateToLobby
-                    )
-                }
-
-                is GameUiState.Completed -> {
-                    CompletedSummaryView(
-                        state = state,
                         onNavigateToLobby = onNavigateToLobby
                     )
                 }
@@ -173,7 +160,6 @@ private fun QuestionLayout(
                 )
             }
 
-            // Plain progress bar without animation delay
             LinearProgressIndicator(
                 progress = { state.timerProgress },
                 modifier = Modifier
@@ -325,50 +311,6 @@ private fun OptionCard(
                 style = MaterialTheme.typography.bodyLarge,
                 color = textColor
             )
-        }
-    }
-}
-
-@Composable
-private fun CompletedSummaryView(
-    state: GameUiState.Completed,
-    onNavigateToLobby: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "Quiz Completed!",
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "Final Score: ${state.finalScore} / ${state.totalQuestionsPlayed}",
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = "Duration: ${state.durationSeconds}s",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Button(
-            onClick = onNavigateToLobby,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Back to Lobby")
         }
     }
 }
