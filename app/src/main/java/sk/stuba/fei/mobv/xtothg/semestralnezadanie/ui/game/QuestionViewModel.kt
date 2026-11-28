@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuestionAnswerEntity
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultEntity
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.repository.QuizLocalRepository
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.repository.QuizNetworkRepository
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizMode
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizQuestion
@@ -65,7 +68,8 @@ sealed interface GameUiState {
 
 @HiltViewModel
 class GameViewModel @Inject constructor(
-    private val quizNetworkRepository: QuizNetworkRepository
+    private val quizNetworkRepository: QuizNetworkRepository,
+    private val quizLocalRepository: QuizLocalRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<GameUiState>(GameUiState.Loading)
@@ -241,6 +245,41 @@ class GameViewModel @Inject constructor(
     private fun finishQuiz() {
         stopTimer()
         val duration = (System.currentTimeMillis() - startTimeMillis) / 1000L
+        val finalAnswers = answerRecords.toList()
+        val finalScore = score
+        val totalPlayed = finalAnswers.size
+        val incorrectCount = totalPlayed - finalScore
+
+        viewModelScope.launch {
+            val categoryName = activeConfig.category?.name ?: "All Categories"
+            val difficultyName = activeConfig.difficulty.name
+            val modeName = activeConfig.mode.name
+
+            val quizResultEntity = QuizResultEntity(
+                timestamp = System.currentTimeMillis(),
+                category = categoryName,
+                difficulty = difficultyName,
+                gameMode = modeName,
+                durationSeconds = duration,
+                totalQuestions = totalPlayed,
+                correctAnswers = finalScore,
+                incorrectAnswers = incorrectCount
+            )
+
+            val questionAnswerEntities = finalAnswers.map { record ->
+                QuestionAnswerEntity(
+                    questionText = record.question.question,
+                    options = record.question.allShuffledOptions,
+                    selectedAnswer = record.selectedOption,
+                    correctAnswer = record.question.correctAnswer,
+                    timeSpentSeconds = 15,
+                    isCorrect = record.isCorrect
+                )
+            }
+
+            quizLocalRepository.saveQuizResult(quizResultEntity, questionAnswerEntities)
+        }
+
         _uiState.value = GameUiState.Completed(
             finalScore = score,
             totalQuestionsPlayed = answerRecords.size,
