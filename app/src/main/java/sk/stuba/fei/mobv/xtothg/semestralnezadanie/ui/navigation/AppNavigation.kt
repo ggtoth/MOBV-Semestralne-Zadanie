@@ -27,6 +27,7 @@ import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.UserProfile
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game.GameUiState
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game.QuizGameScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.history.HistoryScreen
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.history.QuizDetailScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.lobby.LobbyScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.onboarding.OnboardingScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.profile.ProfileScreen
@@ -40,6 +41,9 @@ sealed class Screen(val route: String) {
     object Game : Screen("game")
     object Results : Screen("results")
     object History : Screen("history")
+    object QuizDetail : Screen("history_detail/{quizId}") {
+        fun createRoute(quizId: Long) = "history_detail/$quizId"
+    }
 }
 
 @HiltViewModel
@@ -113,6 +117,17 @@ fun AppNavigation(
 
             composable(Screen.History.route) {
                 HistoryScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    },
+                    onSelectQuizResult = { quizId ->
+                        navController.navigate(Screen.QuizDetail.createRoute(quizId))
+                    }
+                )
+            }
+
+            composable(Screen.QuizDetail.route) {
+                QuizDetailScreen(
                     onNavigateBack = {
                         navController.popBackStack()
                     }

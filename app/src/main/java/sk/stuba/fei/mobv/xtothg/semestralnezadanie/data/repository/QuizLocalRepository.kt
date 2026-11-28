@@ -23,6 +23,10 @@ class QuizLocalRepository @Inject constructor(
         return quizDao.getAllQuizResultsWithAnswers()
     }
 
+    fun getQuizResultWithAnswersById(id: Long): Flow<QuizResultWithAnswers?> {
+        return quizDao.getQuizResultWithAnswersById(id)
+    }
+
     fun getQuizResultsSortedByScore(): Flow<List<QuizResultWithAnswers>> {
         return quizDao.getQuizResultsSortedByScore()
     }

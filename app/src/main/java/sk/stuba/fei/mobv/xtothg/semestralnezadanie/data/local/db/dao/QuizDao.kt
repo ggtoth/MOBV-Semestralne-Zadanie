@@ -35,6 +35,10 @@ interface QuizDao {
     fun getAllQuizResultsWithAnswers(): Flow<List<QuizResultWithAnswers>>
 
     @Transaction
+    @Query("SELECT * FROM quiz_results WHERE id = :id")
+    fun getQuizResultWithAnswersById(id: Long): Flow<QuizResultWithAnswers?>
+
+    @Transaction
     @Query("SELECT * FROM quiz_results ORDER BY correctAnswers DESC, durationSeconds ASC")
     fun getQuizResultsSortedByScore(): Flow<List<QuizResultWithAnswers>>
 
