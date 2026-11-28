@@ -36,11 +36,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game.GameUiState
 
+import androidx.compose.material.icons.automirrored.filled.List
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResultsScreen(
     completedState: GameUiState.Completed,
-    onNavigateToLobby: () -> Unit
+    onNavigateToLobby: () -> Unit,
+    onNavigateToHistory: () -> Unit = {}
 ) {
     val accuracyPercent = if (completedState.totalQuestionsPlayed > 0) {
         (completedState.finalScore * 100) / completedState.totalQuestionsPlayed
@@ -154,6 +157,17 @@ fun ResultsScreen(
                     Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Play Another Quiz")
+                }
+
+                OutlinedButton(
+                    onClick = onNavigateToHistory,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Icon(imageVector = Icons.AutoMirrored.Filled.List, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("View Quiz History")
                 }
 
                 OutlinedButton(

@@ -1,8 +1,10 @@
 package sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.repository
 
+import kotlinx.coroutines.flow.Flow
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.dao.QuizDao
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuestionAnswerEntity
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultEntity
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultWithAnswers
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -15,5 +17,25 @@ class QuizLocalRepository @Inject constructor(
         answers: List<QuestionAnswerEntity>
     ): Long {
         return quizDao.insertFullQuizResult(quizResult, answers)
+    }
+
+    fun getAllQuizResultsWithAnswers(): Flow<List<QuizResultWithAnswers>> {
+        return quizDao.getAllQuizResultsWithAnswers()
+    }
+
+    fun getQuizResultsSortedByScore(): Flow<List<QuizResultWithAnswers>> {
+        return quizDao.getQuizResultsSortedByScore()
+    }
+
+    fun getQuizResultsSortedByDuration(): Flow<List<QuizResultWithAnswers>> {
+        return quizDao.getQuizResultsSortedByDuration()
+    }
+
+    suspend fun deleteQuizResultById(id: Long) {
+        quizDao.deleteQuizResultById(id)
+    }
+
+    suspend fun clearAllHistory() {
+        quizDao.clearAllHistory()
     }
 }

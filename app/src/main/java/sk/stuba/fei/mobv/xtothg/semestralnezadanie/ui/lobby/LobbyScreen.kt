@@ -62,11 +62,14 @@ import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizType
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.UserProfile
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.profile.AvatarImage
 
+import androidx.compose.material.icons.automirrored.filled.List
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LobbyScreen(
     userProfile: UserProfile,
     onNavigateToProfile: () -> Unit,
+    onNavigateToHistory: () -> Unit = {},
     onStartQuiz: (QuizSetupConfig) -> Unit = {},
     viewModel: QuizLobbyViewModel = hiltViewModel()
 ) {
@@ -96,6 +99,12 @@ fun LobbyScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onNavigateToHistory) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.List,
+                            contentDescription = "Quiz History"
+                        )
+                    }
                     IconButton(onClick = onNavigateToProfile) {
                         Icon(
                             imageVector = Icons.Default.Settings,

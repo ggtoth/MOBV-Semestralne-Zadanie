@@ -26,6 +26,7 @@ import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizSetupConfig
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.UserProfile
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game.GameUiState
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game.QuizGameScreen
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.history.HistoryScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.lobby.LobbyScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.onboarding.OnboardingScreen
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.profile.ProfileScreen
@@ -38,6 +39,7 @@ sealed class Screen(val route: String) {
     object Profile : Screen("profile")
     object Game : Screen("game")
     object Results : Screen("results")
+    object History : Screen("history")
 }
 
 @HiltViewModel
@@ -91,6 +93,9 @@ fun AppNavigation(
                     onNavigateToProfile = {
                         navController.navigate(Screen.Profile.route)
                     },
+                    onNavigateToHistory = {
+                        navController.navigate(Screen.History.route)
+                    },
                     onStartQuiz = { config ->
                         activeQuizConfig = config
                         navController.navigate(Screen.Game.route)
@@ -100,6 +105,14 @@ fun AppNavigation(
 
             composable(Screen.Profile.route) {
                 ProfileScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(Screen.History.route) {
+                HistoryScreen(
                     onNavigateBack = {
                         navController.popBackStack()
                     }
@@ -130,6 +143,11 @@ fun AppNavigation(
                         completedState = completedState,
                         onNavigateToLobby = {
                             navController.navigate(Screen.Lobby.route) {
+                                popUpTo(Screen.Results.route) { inclusive = true }
+                            }
+                        },
+                        onNavigateToHistory = {
+                            navController.navigate(Screen.History.route) {
                                 popUpTo(Screen.Results.route) { inclusive = true }
                             }
                         }
