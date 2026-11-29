@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -60,9 +60,8 @@ import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizOption
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizSetupConfig
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizType
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.UserProfile
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.lobby.components.streak.StreakCard
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.profile.AvatarImage
-
-import androidx.compose.material.icons.automirrored.filled.List
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,6 +74,7 @@ fun LobbyScreen(
 ) {
     val categoriesState by viewModel.categoriesState.collectAsStateWithLifecycle()
     val quizConfig by viewModel.quizConfig.collectAsStateWithLifecycle()
+    val streakInfo by viewModel.streakInfo.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -113,6 +113,35 @@ fun LobbyScreen(
                     }
                 }
             )
+        },
+        bottomBar = {
+            Surface(
+                shadowElevation = 8.dp,
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+
+            ) {
+                Box(
+                    modifier = Modifier.padding(
+                        horizontal = 16.dp,
+                        vertical = 18.dp // leave space so clipping with gesture controls
+                    )
+                ) {
+                    Button(
+                        onClick = { onStartQuiz(quizConfig) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    ) {
+                        Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Start ${quizConfig.mode.displayName}",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+            }
         }
     ) { innerPadding ->
         Column(
@@ -123,6 +152,8 @@ fun LobbyScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
+            StreakCard(streakInfo = streakInfo)
+
             Text(
                 text = "Game Mode",
                 style = MaterialTheme.typography.titleMedium,
@@ -246,22 +277,6 @@ fun LobbyScreen(
                 selectedOption = quizConfig.type,
                 onOptionSelected = { viewModel.selectType(it) }
             )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = { onStartQuiz(quizConfig) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-            ) {
-                Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Start ${quizConfig.mode.displayName}",
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
         }
     }
 }

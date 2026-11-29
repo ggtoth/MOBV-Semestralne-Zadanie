@@ -139,6 +139,10 @@ fun ResultsScreen(
                         label = "Game Mode",
                         value = if (completedState.isMarathonMode) "Marathon Mode" else "Classic Mode"
                     )
+                    StatRow(
+                        label = "Daily Streak Status",
+                        value = if (accuracyPercent >= 80) "Qualifies for Streak!" else "Needs more than 80% for Streak"
+                    )
                 }
             }
 

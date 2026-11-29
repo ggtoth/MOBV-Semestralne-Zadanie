@@ -8,12 +8,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.repository.QuizNetworkRepository
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizCategory
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizDifficulty
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizMode
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizSetupConfig
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizType
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.streak.StreakInfo
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.usecase.streak.GetStreakUseCase
 import javax.inject.Inject
 
 sealed interface CategoriesUiState {
@@ -24,8 +28,16 @@ sealed interface CategoriesUiState {
 
 @HiltViewModel
 class QuizLobbyViewModel @Inject constructor(
-    private val quizNetworkRepository: QuizNetworkRepository
+    private val quizNetworkRepository: QuizNetworkRepository,
+    getStreakUseCase: GetStreakUseCase
 ) : ViewModel() {
+
+    val streakInfo: StateFlow<StreakInfo> = getStreakUseCase()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = StreakInfo()
+        )
 
     private val _categoriesState = MutableStateFlow<CategoriesUiState>(CategoriesUiState.Loading)
     val categoriesState: StateFlow<CategoriesUiState> = _categoriesState.asStateFlow()
