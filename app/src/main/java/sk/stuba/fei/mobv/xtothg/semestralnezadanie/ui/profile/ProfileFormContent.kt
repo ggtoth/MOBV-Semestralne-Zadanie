@@ -30,19 +30,20 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun ProfileFormContent(
-    name: String,
+    state: ProfileUiState,
     onNameChange: (String) -> Unit,
-    selectedAvatarId: String,
     onAvatarSelected: (String) -> Unit,
-    customPhotoUri: Uri?,
-    onCustomPhotoSelected: (Uri?) -> Unit,
+    onPhotoSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val name = state.name
+    val selectedAvatarId = state.selectedAvatarId
+    val customPhotoUri = state.customPhotoUri
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            onCustomPhotoSelected(uri)
+            onPhotoSelected(uri.toString())
         }
     }
 
@@ -51,7 +52,7 @@ fun ProfileFormContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Profile Avatar Preview
-        val activeAvatarUri = customPhotoUri?.toString() ?: selectedAvatarId
+        val activeAvatarUri = customPhotoUri ?: selectedAvatarId
         AvatarImage(
             avatarUri = activeAvatarUri,
             size = 100.dp
@@ -91,7 +92,6 @@ fun ProfileFormContent(
                     modifier = Modifier
                         .size(54.dp)
                         .clickable {
-                            onCustomPhotoSelected(null)
                             onAvatarSelected(avatar.id)
                         }
                 ) {

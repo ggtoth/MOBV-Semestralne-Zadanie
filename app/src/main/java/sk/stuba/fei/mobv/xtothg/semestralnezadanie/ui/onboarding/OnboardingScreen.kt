@@ -1,6 +1,5 @@
 package sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.onboarding
 
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -16,24 +15,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.profile.AvatarUtils
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.profile.ProfileFormContent
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.profile.ProfileViewModel
 
 @Composable
 fun OnboardingScreen(
     onOnboardingFinished: () -> Unit,
-    viewModel: OnboardingViewModel = hiltViewModel()
+    viewModel: ProfileViewModel = hiltViewModel()
 ) {
-    var name by remember { mutableStateOf("") }
-    var selectedAvatarId by remember { mutableStateOf(AvatarUtils.PRESET_AVATARS.first().id) }
-    var customPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -65,12 +60,10 @@ fun OnboardingScreen(
 
             // Shared Reusable Profile Form Component
             ProfileFormContent(
-                name = name,
-                onNameChange = { name = it },
-                selectedAvatarId = selectedAvatarId,
-                onAvatarSelected = { selectedAvatarId = it },
-                customPhotoUri = customPhotoUri,
-                onCustomPhotoSelected = { customPhotoUri = it },
+                state = uiState,
+                onNameChange = viewModel::updateName,
+                onAvatarSelected = viewModel::selectAvatar,
+                onPhotoSelected = viewModel::selectPhoto,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -79,11 +72,10 @@ fun OnboardingScreen(
             // Submit Button
             Button(
                 onClick = {
-                    val avatarPath = customPhotoUri?.toString() ?: selectedAvatarId
-                    viewModel.saveProfile(name, avatarPath)
+                    viewModel.updateProfile()
                     onOnboardingFinished()
                 },
-                enabled = name.trim().isNotBlank(),
+                enabled = uiState.isValid,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
