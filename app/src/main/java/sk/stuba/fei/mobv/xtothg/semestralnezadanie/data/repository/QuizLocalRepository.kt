@@ -35,6 +35,14 @@ class QuizLocalRepository @Inject constructor(
         return quizDao.getQuizResultsSortedByDuration()
     }
 
+    suspend fun getMarathonPersonalBestScoreOnce(): Int? {
+        return quizDao.getMarathonPersonalBestScoreOnce()
+    }
+
+    fun getMarathonPersonalBestResult(): Flow<QuizResultEntity?> {
+        return quizDao.getMarathonPersonalBestResult()
+    }
+
     suspend fun deleteQuizResultById(id: Long) {
         quizDao.deleteQuizResultById(id)
     }

@@ -2,6 +2,7 @@ package sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.results
 
 import java.util.Locale
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,9 +34,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game.GameUiState
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.util.QuizShareUtils
@@ -48,6 +57,8 @@ fun ResultsScreen(
     onNavigateToLobby: () -> Unit,
     onNavigateToHistory: () -> Unit = {}
 ) {
+    var showPersonalBestDialog by remember { mutableStateOf(completedState.isNewPersonalBest) }
+
     val accuracyPercent = if (completedState.totalQuestionsPlayed > 0) {
         (completedState.finalScore * 100) / completedState.totalQuestionsPlayed
     } else {
@@ -55,6 +66,49 @@ fun ResultsScreen(
     }
 
     val context = LocalContext.current
+
+    if (showPersonalBestDialog) {
+        AlertDialog(
+            onDismissRequest = { showPersonalBestDialog = false },
+            icon = {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFFFFF8E1),
+                    modifier = Modifier.size(56.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "🏆",
+                            style = MaterialTheme.typography.headlineMedium
+                        )
+                    }
+                }
+            },
+            title = {
+                Text(
+                    text = "New Personal Best!",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            },
+            text = {
+                Text(
+                    text = "Congratulations! You set a new personal record in Marathon mode with ${completedState.finalScore} correct answers!",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showPersonalBestDialog = false },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Awesome!")
+                }
+            }
+        )
+    }
 
     val minutes = completedState.durationSeconds / 60
     val seconds = completedState.durationSeconds % 60
@@ -146,7 +200,7 @@ fun ResultsScreen(
                     )
                     StatRow(
                         label = "Daily Streak Status",
-                        value = if (accuracyPercent >= 80) "Qualifies for Streak!" else "Needs more than 80% for Streak"
+                        value = if (accuracyPercent >= 80) "Qualifies for Streak!" else "Needs 80% for Streak"
                     )
                 }
             }

@@ -169,8 +169,10 @@ fun HistoryScreen(
                         items = uiState.results,
                         key = { it.quizResult.id }
                     ) { item ->
+                        val isRecord = (item.quizResult.id == uiState.marathonPersonalBestId)
                         QuizSummaryCard(
                             result = item.quizResult,
+                            isPersonalBest = isRecord,
                             onClick = { onSelectQuizResult(item.quizResult.id) },
                             onShare = { QuizShareUtils.shareQuizResult(context, item.quizResult) },
                             onDelete = { viewModel.deleteQuizResult(item.quizResult.id) }

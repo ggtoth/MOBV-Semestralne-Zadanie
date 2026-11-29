@@ -129,6 +129,8 @@ private class FakeQuizDao : sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.loc
     override fun getQuizResultWithAnswersById(id: Long) = kotlinx.coroutines.flow.flowOf(null)
     override fun getQuizResultsSortedByScore() = kotlinx.coroutines.flow.flowOf(emptyList<sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultWithAnswers>())
     override fun getQuizResultsSortedByDuration() = kotlinx.coroutines.flow.flowOf(emptyList<sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultWithAnswers>())
+    override suspend fun getMarathonPersonalBestScoreOnce(): Int? = null
+    override fun getMarathonPersonalBestResult() = kotlinx.coroutines.flow.flowOf(null)
     override suspend fun deleteQuizResultById(id: Long) {}
     override suspend fun clearAllHistory() {}
 }

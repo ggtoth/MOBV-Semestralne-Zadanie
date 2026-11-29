@@ -26,6 +26,7 @@ data class HistoryUiState(
     val availableCategories: List<String> = emptyList(),
     val selectedCategory: String? = null,
     val selectedSortOrder: SortOrder = SortOrder.NEWEST,
+    val marathonPersonalBestId: Long? = null,
     val isLoading: Boolean = false
 )
 
@@ -52,8 +53,9 @@ class HistoryViewModel @Inject constructor(
     val uiState: StateFlow<HistoryUiState> = combine(
         rawResults,
         _sortOrder,
-        _selectedCategory
-    ) { results, sort, categoryFilter ->
+        _selectedCategory,
+        quizLocalRepository.getMarathonPersonalBestResult()
+    ) { results, sort, categoryFilter, marathonBestEntity ->
         val categories = results.map { it.quizResult.category }.distinct().sorted()
         val filteredResults = if (categoryFilter.isNullOrEmpty() || categoryFilter == "All Categories") {
             results
@@ -66,6 +68,7 @@ class HistoryViewModel @Inject constructor(
             availableCategories = listOf("All Categories") + categories,
             selectedCategory = categoryFilter,
             selectedSortOrder = sort,
+            marathonPersonalBestId = marathonBestEntity?.id,
             isLoading = false
         )
     }.stateIn(

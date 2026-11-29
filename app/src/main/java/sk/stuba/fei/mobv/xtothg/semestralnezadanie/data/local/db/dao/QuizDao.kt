@@ -46,6 +46,12 @@ interface QuizDao {
     @Query("SELECT * FROM quiz_results ORDER BY durationSeconds ASC")
     fun getQuizResultsSortedByDuration(): Flow<List<QuizResultWithAnswers>>
 
+    @Query("SELECT MAX(correctAnswers) FROM quiz_results WHERE gameMode = 'MARATHON'")
+    suspend fun getMarathonPersonalBestScoreOnce(): Int?
+
+    @Query("SELECT * FROM quiz_results WHERE gameMode = 'MARATHON' ORDER BY correctAnswers DESC, durationSeconds ASC LIMIT 1")
+    fun getMarathonPersonalBestResult(): Flow<QuizResultEntity?>
+
     @Query("DELETE FROM quiz_results WHERE id = :id")
     suspend fun deleteQuizResultById(id: Long)
 

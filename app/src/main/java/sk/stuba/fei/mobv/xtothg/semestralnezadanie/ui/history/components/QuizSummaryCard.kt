@@ -29,12 +29,15 @@ import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.accuracy
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.formattedDuration
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.getFormattedDate
 
+
+
 @Composable
 fun QuizSummaryCard(
     result: QuizResultEntity,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    isPersonalBest: Boolean = false,
     onClick: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
@@ -101,6 +104,14 @@ fun QuizSummaryCard(
             ) {
                 StatusBadgeChip(text = result.gameMode)
                 StatusBadgeChip(text = result.difficulty)
+                if (isPersonalBest) {
+                    StatusBadgeChip(
+                        text = "🏆 Personal Best",
+                        backgroundColor = Color(0xFFFFF8E1),
+                        contentColor = Color(0xFFB78103),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))

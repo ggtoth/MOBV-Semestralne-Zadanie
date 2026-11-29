@@ -61,7 +61,8 @@ sealed interface GameUiState {
         val durationSeconds: Long,
         val isMarathonMode: Boolean,
         val answersSummary: List<UserAnswerRecord>,
-        val quizResult: QuizResultEntity
+        val quizResult: QuizResultEntity,
+        val isNewPersonalBest: Boolean = false
     ) : GameUiState {
         override val topBarTitle: String = if (isMarathonMode) "Marathon Over" else "Quiz Completed"
     }
@@ -277,19 +278,25 @@ class GameViewModel @Inject constructor(
             )
         }
 
-        // Coroutine only needed for persisting
         viewModelScope.launch {
-            quizLocalRepository.saveQuizResult(quizResultEntity, questionAnswerEntities)
-        }
+            var isPersonalBest = false
+            if (activeConfig.mode == QuizMode.MARATHON) {
+                val previousBest = quizLocalRepository.getMarathonPersonalBestScoreOnce()
+                isPersonalBest = previousBest != null && finalScore > previousBest
+            }
 
-        _uiState.value = GameUiState.Completed(
-            finalScore = score,
-            totalQuestionsPlayed = answerRecords.size,
-            durationSeconds = duration,
-            isMarathonMode = (activeConfig.mode == QuizMode.MARATHON),
-            answersSummary = answerRecords.toList(),
-            quizResult = quizResultEntity
-        )
+            quizLocalRepository.saveQuizResult(quizResultEntity, questionAnswerEntities)
+
+            _uiState.value = GameUiState.Completed(
+                finalScore = score,
+                totalQuestionsPlayed = answerRecords.size,
+                durationSeconds = duration,
+                isMarathonMode = (activeConfig.mode == QuizMode.MARATHON),
+                answersSummary = answerRecords.toList(),
+                quizResult = quizResultEntity,
+                isNewPersonalBest = isPersonalBest
+            )
+        }
     }
 
     override fun onCleared() {
