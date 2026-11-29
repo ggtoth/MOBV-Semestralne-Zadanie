@@ -1,6 +1,8 @@
 package sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.navigation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -8,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -50,11 +53,11 @@ sealed class Screen(val route: String) {
 class MainNavViewModel @Inject constructor(
     userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
-    val userProfileState: StateFlow<UserProfile> = userPreferencesRepository.userProfileFlow
+    val userProfileState: StateFlow<UserProfile?> = userPreferencesRepository.userProfileFlow
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = UserProfile()
+            initialValue = null
         )
 }
 
@@ -67,20 +70,29 @@ fun AppNavigation(
     var activeQuizConfig by remember { mutableStateOf(QuizSetupConfig()) }
     var completedQuizState by remember { mutableStateOf<GameUiState.Completed?>(null) }
 
-    val startDestination = if (userProfile.isOnboardingCompleted) {
-        Screen.Lobby.route
-    } else {
-        Screen.Onboarding.route
-    }
-
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        NavHost(
-            navController = navController,
-            startDestination = startDestination
-        ) {
+        val profile = userProfile
+        if (profile == null) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
+            val startDestination = if (profile.isOnboardingCompleted) {
+                Screen.Lobby.route
+            } else {
+                Screen.Onboarding.route
+            }
+
+            NavHost(
+                navController = navController,
+                startDestination = startDestination
+            ) {
             composable(Screen.Onboarding.route) {
                 OnboardingScreen(
                     onOnboardingFinished = {
@@ -93,7 +105,7 @@ fun AppNavigation(
 
             composable(Screen.Lobby.route) {
                 LobbyScreen(
-                    userProfile = userProfile,
+                    userProfile = profile,
                     onNavigateToProfile = {
                         navController.navigate(Screen.Profile.route)
                     },
@@ -168,6 +180,7 @@ fun AppNavigation(
                         }
                     )
                 }
+            }
             }
         }
     }
