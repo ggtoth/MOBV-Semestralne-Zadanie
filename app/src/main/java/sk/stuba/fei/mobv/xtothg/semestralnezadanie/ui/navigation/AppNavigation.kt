@@ -59,6 +59,9 @@ class MainNavViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = null
         )
+
+    var activeQuizConfig: QuizSetupConfig = QuizSetupConfig()
+    var completedQuizState: GameUiState.Completed? = null
 }
 
 @Composable
@@ -67,8 +70,6 @@ fun AppNavigation(
     mainViewModel: MainNavViewModel = hiltViewModel()
 ) {
     val userProfile by mainViewModel.userProfileState.collectAsStateWithLifecycle()
-    var activeQuizConfig by remember { mutableStateOf(QuizSetupConfig()) }
-    var completedQuizState by remember { mutableStateOf<GameUiState.Completed?>(null) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -113,7 +114,7 @@ fun AppNavigation(
                         navController.navigate(Screen.History.route)
                     },
                     onStartQuiz = { config ->
-                        activeQuizConfig = config
+                        mainViewModel.activeQuizConfig = config
                         navController.navigate(Screen.Game.route)
                     }
                 )
@@ -148,14 +149,14 @@ fun AppNavigation(
 
             composable(Screen.Game.route) {
                 QuizGameScreen(
-                    quizConfig = activeQuizConfig,
+                    quizConfig = mainViewModel.activeQuizConfig,
                     onNavigateToLobby = {
                         navController.navigate(Screen.Lobby.route) {
                             popUpTo(Screen.Game.route) { inclusive = true }
                         }
                     },
                     onQuizCompleted = { completedState ->
-                        completedQuizState = completedState
+                        mainViewModel.completedQuizState = completedState
                         navController.navigate(Screen.Results.route) {
                             popUpTo(Screen.Game.route) { inclusive = true }
                         }
@@ -164,7 +165,7 @@ fun AppNavigation(
             }
 
             composable(Screen.Results.route) {
-                val completedState = completedQuizState
+                val completedState = mainViewModel.completedQuizState
                 if (completedState != null) {
                     ResultsScreen(
                         completedState = completedState,

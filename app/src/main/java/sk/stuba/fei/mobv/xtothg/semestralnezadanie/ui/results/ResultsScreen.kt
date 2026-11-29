@@ -36,7 +36,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +57,7 @@ fun ResultsScreen(
     onNavigateToLobby: () -> Unit,
     onNavigateToHistory: () -> Unit = {}
 ) {
-    var showPersonalBestDialog by remember { mutableStateOf(completedState.isNewPersonalBest) }
+    var showPersonalBestDialog by rememberSaveable { mutableStateOf(completedState.isNewPersonalBest) }
 
     val accuracyPercent = if (completedState.totalQuestionsPlayed > 0) {
         (completedState.finalScore * 100) / completedState.totalQuestionsPlayed
