@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.Question
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultWithAnswers
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.history.components.QuizSummaryCard
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.history.components.StatusBadgeChip
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.util.QuizShareUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,6 +87,7 @@ fun QuizDetailScreen(
 @Composable
 private fun QuizDetailContent(data: QuizResultWithAnswers) {
     val (result, answers) = data
+    val context = LocalContext.current
 
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -93,6 +96,9 @@ private fun QuizDetailContent(data: QuizResultWithAnswers) {
         item {
             QuizSummaryCard(
                 result = result,
+                onShare = {
+                    QuizShareUtils.shareQuizResult(context, result)
+                },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.padding(top = 8.dp)

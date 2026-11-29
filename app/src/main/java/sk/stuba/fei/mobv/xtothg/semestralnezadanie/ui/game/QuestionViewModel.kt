@@ -60,7 +60,8 @@ sealed interface GameUiState {
         val totalQuestionsPlayed: Int,
         val durationSeconds: Long,
         val isMarathonMode: Boolean,
-        val answersSummary: List<UserAnswerRecord>
+        val answersSummary: List<UserAnswerRecord>,
+        val quizResult: QuizResultEntity
     ) : GameUiState {
         override val topBarTitle: String = if (isMarathonMode) "Marathon Over" else "Quiz Completed"
     }
@@ -250,33 +251,34 @@ class GameViewModel @Inject constructor(
         val totalPlayed = finalAnswers.size
         val incorrectCount = totalPlayed - finalScore
 
-        viewModelScope.launch {
-            val categoryName = activeConfig.category?.name ?: "All Categories"
-            val difficultyName = activeConfig.difficulty.name
-            val modeName = activeConfig.mode.name
+        val categoryName = activeConfig.category?.name ?: "All Categories"
+        val difficultyName = activeConfig.difficulty.name
+        val modeName = activeConfig.mode.name
 
-            val quizResultEntity = QuizResultEntity(
-                timestamp = System.currentTimeMillis(),
-                category = categoryName,
-                difficulty = difficultyName,
-                gameMode = modeName,
-                durationSeconds = duration,
-                totalQuestions = totalPlayed,
-                correctAnswers = finalScore,
-                incorrectAnswers = incorrectCount
+        val quizResultEntity = QuizResultEntity(
+            timestamp = System.currentTimeMillis(),
+            category = categoryName,
+            difficulty = difficultyName,
+            gameMode = modeName,
+            durationSeconds = duration,
+            totalQuestions = totalPlayed,
+            correctAnswers = finalScore,
+            incorrectAnswers = incorrectCount
+        )
+
+        val questionAnswerEntities = finalAnswers.map { record ->
+            QuestionAnswerEntity(
+                questionText = record.question.question,
+                options = record.question.allShuffledOptions,
+                selectedAnswer = record.selectedOption,
+                correctAnswer = record.question.correctAnswer,
+                timeSpentSeconds = 15,
+                isCorrect = record.isCorrect
             )
+        }
 
-            val questionAnswerEntities = finalAnswers.map { record ->
-                QuestionAnswerEntity(
-                    questionText = record.question.question,
-                    options = record.question.allShuffledOptions,
-                    selectedAnswer = record.selectedOption,
-                    correctAnswer = record.question.correctAnswer,
-                    timeSpentSeconds = 15,
-                    isCorrect = record.isCorrect
-                )
-            }
-
+        // Coroutine only needed for persisting
+        viewModelScope.launch {
             quizLocalRepository.saveQuizResult(quizResultEntity, questionAnswerEntities)
         }
 
@@ -285,7 +287,8 @@ class GameViewModel @Inject constructor(
             totalQuestionsPlayed = answerRecords.size,
             durationSeconds = duration,
             isMarathonMode = (activeConfig.mode == QuizMode.MARATHON),
-            answersSummary = answerRecords.toList()
+            answersSummary = answerRecords.toList(),
+            quizResult = quizResultEntity
         )
     }
 

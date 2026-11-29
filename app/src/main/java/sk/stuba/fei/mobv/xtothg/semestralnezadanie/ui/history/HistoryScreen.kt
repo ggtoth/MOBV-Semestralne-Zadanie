@@ -47,6 +47,9 @@ import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.history.components.QuizSum
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.history.components.StatusBadgeChip
 
 
+import androidx.compose.ui.platform.LocalContext
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.util.QuizShareUtils
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
@@ -55,6 +58,7 @@ fun HistoryScreen(
     viewModel: HistoryViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var categoryDropdownExpanded by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -168,6 +172,7 @@ fun HistoryScreen(
                         QuizSummaryCard(
                             result = item.quizResult,
                             onClick = { onSelectQuizResult(item.quizResult.id) },
+                            onShare = { QuizShareUtils.shareQuizResult(context, item.quizResult) },
                             onDelete = { viewModel.deleteQuizResult(item.quizResult.id) }
                         )
                     }

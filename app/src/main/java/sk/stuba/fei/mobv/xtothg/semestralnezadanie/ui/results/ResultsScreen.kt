@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -33,8 +34,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game.GameUiState
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.util.QuizShareUtils
 
 import androidx.compose.material.icons.automirrored.filled.List
 
@@ -50,6 +53,8 @@ fun ResultsScreen(
     } else {
         0
     }
+
+    val context = LocalContext.current
 
     val minutes = completedState.durationSeconds / 60
     val seconds = completedState.durationSeconds % 60
@@ -161,6 +166,19 @@ fun ResultsScreen(
                     Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Play Another Quiz")
+                }
+
+                Button(
+                    onClick = {
+                        QuizShareUtils.shareQuizResult(context, completedState.quizResult)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Icon(imageVector = Icons.Default.Share, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Share Quiz Result")
                 }
 
                 OutlinedButton(
