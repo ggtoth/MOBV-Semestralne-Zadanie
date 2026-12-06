@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,7 @@ class UserPreferencesRepository(private val context: Context) {
         val KEY_USER_NAME = stringPreferencesKey("user_name")
         val KEY_AVATAR_URI = stringPreferencesKey("avatar_uri")
         val KEY_IS_ONBOARDING_COMPLETED = booleanPreferencesKey("is_onboarding_completed")
+        val KEY_LAST_ACTIVE_TIMESTAMP = longPreferencesKey("last_active_timestamp")
     }
 
     val userProfileFlow: Flow<UserProfile> = context.dataStore.data
@@ -43,6 +45,24 @@ class UserPreferencesRepository(private val context: Context) {
                 isOnboardingCompleted = isOnboardingCompleted
             )
         }
+
+    val lastActiveTimestampFlow: Flow<Long?> = context.dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            preferences[PreferencesKeys.KEY_LAST_ACTIVE_TIMESTAMP]
+        }
+
+    suspend fun updateLastActiveTimestamp(timestamp: Long = System.currentTimeMillis()) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.KEY_LAST_ACTIVE_TIMESTAMP] = timestamp
+        }
+    }
 
     suspend fun saveUserProfile(name: String, avatarUri: String?) {
         context.dataStore.edit { preferences ->
