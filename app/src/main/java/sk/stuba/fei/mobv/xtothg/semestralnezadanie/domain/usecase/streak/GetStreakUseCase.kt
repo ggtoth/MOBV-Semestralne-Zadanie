@@ -19,10 +19,14 @@ class GetStreakUseCase @Inject constructor(
 ) {
     operator fun invoke(
         zoneId: ZoneId = ZoneOffset.UTC,
-        today: LocalDate = LocalDate.now(zoneId)
+        today: LocalDate? = null
     ): Flow<StreakInfo> {
         return repository.getAllQuizResultsWithAnswers().map { resultsWithAnswers ->
-            calculateStreak(resultsWithAnswers.map { it.quizResult }, zoneId, today)
+            calculateStreak(
+                results = resultsWithAnswers.map { it.quizResult },
+                zoneId = zoneId,
+                today = today ?: LocalDate.now(zoneId)
+            )
         }
     }
 
