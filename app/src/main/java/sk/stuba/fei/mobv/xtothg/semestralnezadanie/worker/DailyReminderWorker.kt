@@ -57,7 +57,7 @@ class DailyReminderWorker(
     }
 
     companion object {
-
+        const val WORK_NAME = "daily_quiz_reminder_work"
         private val INACTIVITY_THRESHOLD_MILLIS = TimeUnit.DAYS.toMillis(3)
     }
 }

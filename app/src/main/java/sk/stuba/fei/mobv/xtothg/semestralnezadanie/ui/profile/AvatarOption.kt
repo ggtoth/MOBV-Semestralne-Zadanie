@@ -26,4 +26,8 @@ object AvatarUtils {
     fun getPresetAvatarById(id: String?): PresetAvatar {
         return PRESET_AVATARS.find { it.id == id } ?: PRESET_AVATARS.first()
     }
+
+    fun isCustomPhotoUri(uri: String?): Boolean {
+        return uri != null && (uri.startsWith("content://") || uri.startsWith("file://"))
+    }
 }

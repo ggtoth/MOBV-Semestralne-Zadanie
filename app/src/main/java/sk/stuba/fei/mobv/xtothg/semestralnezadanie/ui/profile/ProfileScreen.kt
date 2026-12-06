@@ -68,8 +68,7 @@ fun ProfileScreen(
             // Save Changes Button
             Button(
                 onClick = {
-                    viewModel.updateProfile()
-                    onNavigateBack()
+                    viewModel.updateProfile(onSaved = onNavigateBack)
                 },
                 enabled = uiState.isValid,
                 modifier = Modifier

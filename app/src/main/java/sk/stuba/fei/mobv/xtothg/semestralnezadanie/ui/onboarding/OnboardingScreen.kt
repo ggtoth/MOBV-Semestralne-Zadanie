@@ -72,8 +72,7 @@ fun OnboardingScreen(
             // Submit Button
             Button(
                 onClick = {
-                    viewModel.updateProfile()
-                    onOnboardingFinished()
+                    viewModel.updateProfile(onSaved = onOnboardingFinished)
                 },
                 enabled = uiState.isValid,
                 modifier = Modifier

@@ -23,7 +23,7 @@ fun AvatarImage(
     modifier: Modifier = Modifier,
     size: Dp = 36.dp
 ) {
-    if (avatarUri != null && avatarUri.startsWith("content://")) {
+    if (AvatarUtils.isCustomPhotoUri(avatarUri)) {
         Image(
             painter = rememberAsyncImagePainter(avatarUri),
             contentDescription = "Profile Photo",
