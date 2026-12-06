@@ -86,6 +86,11 @@ class GameViewModel @Inject constructor(
     private lateinit var activeConfig: QuizSetupConfig
     private var isFetchingMoreMarathonQuestions = false
 
+    private fun getBatchAmount(mode: QuizMode): Int = when (mode) {
+        QuizMode.CLASSIC -> 10
+        QuizMode.MARATHON -> 50
+    }
+
     fun startQuiz(config: QuizSetupConfig) {
         stopTimer()
         activeConfig = config
@@ -94,9 +99,10 @@ class GameViewModel @Inject constructor(
         score = 0
         answerRecords.clear()
         questionsList.clear()
+        isFetchingMoreMarathonQuestions = false
 
         _uiState.value = GameUiState.Loading
-        fetchQuestionsBatch(amount = 10) {
+        fetchQuestionsBatch(amount = getBatchAmount(config.mode)) {
             displayCurrentQuestion()
         }
     }
@@ -109,24 +115,28 @@ class GameViewModel @Inject constructor(
 
     private fun fetchQuestionsBatch(amount: Int, onComplete: () -> Unit = {}) {
         viewModelScope.launch {
-            quizNetworkRepository.getQuestions(
-                amount = amount,
-                categoryId = activeConfig.category?.id,
-                difficulty = activeConfig.difficulty.apiValue,
-                type = activeConfig.type.apiValue
-            ).onSuccess { fetchedQuestions ->
-                if (fetchedQuestions.isEmpty() && questionsList.isEmpty()) {
-                    _uiState.value = GameUiState.Error("No questions returned for this configuration.")
-                    return@launch
+            try {
+                quizNetworkRepository.getQuestions(
+                    amount = amount,
+                    categoryId = activeConfig.category?.id,
+                    difficulty = activeConfig.difficulty.apiValue,
+                    type = activeConfig.type.apiValue
+                ).onSuccess { fetchedQuestions ->
+                    if (fetchedQuestions.isEmpty() && questionsList.isEmpty()) {
+                        _uiState.value = GameUiState.Error("No questions returned for this configuration.")
+                        return@launch
+                    }
+                    questionsList.addAll(fetchedQuestions)
+                    onComplete()
+                }.onFailure { exception ->
+                    if (questionsList.isEmpty()) {
+                        _uiState.value = GameUiState.Error(
+                            exception.localizedMessage ?: "Failed to fetch quiz questions."
+                        )
+                    }
                 }
-                questionsList.addAll(fetchedQuestions)
-                onComplete()
-            }.onFailure { exception ->
-                if (questionsList.isEmpty()) {
-                    _uiState.value = GameUiState.Error(
-                        exception.localizedMessage ?: "Failed to fetch quiz questions."
-                    )
-                }
+            } finally {
+                isFetchingMoreMarathonQuestions = false
             }
         }
     }
@@ -149,14 +159,11 @@ class GameViewModel @Inject constructor(
 
         startTimer()
 
-        // Background prefetch for Marathon mode when 3 or fewer buffer questions remain
-        // Can sometimes get 429 error in testing! Needed to start ahead in case of errors
+        // Background prefetch for Marathon mode when 10 or fewer buffer questions remain
         val remainingBuffer = questionsList.size - currentQuestionIndex
-        if (activeConfig.mode == QuizMode.MARATHON && remainingBuffer <= 3 && !isFetchingMoreMarathonQuestions) {
+        if (activeConfig.mode == QuizMode.MARATHON && remainingBuffer <= 10 && !isFetchingMoreMarathonQuestions) {
             isFetchingMoreMarathonQuestions = true
-            fetchQuestionsBatch(amount = 10) {
-                isFetchingMoreMarathonQuestions = false
-            }
+            fetchQuestionsBatch(amount = getBatchAmount(activeConfig.mode))
         }
     }
 
