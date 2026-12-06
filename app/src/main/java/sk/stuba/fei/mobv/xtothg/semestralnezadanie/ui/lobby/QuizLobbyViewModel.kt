@@ -4,12 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.datastore.UserPreferencesRepository
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.repository.QuizNetworkRepository
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizCategory
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizDifficulty
@@ -29,6 +29,7 @@ sealed interface CategoriesUiState {
 @HiltViewModel
 class QuizLobbyViewModel @Inject constructor(
     private val quizNetworkRepository: QuizNetworkRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
     getStreakUseCase: GetStreakUseCase
 ) : ViewModel() {
 
@@ -42,8 +43,12 @@ class QuizLobbyViewModel @Inject constructor(
     private val _categoriesState = MutableStateFlow<CategoriesUiState>(CategoriesUiState.Loading)
     val categoriesState: StateFlow<CategoriesUiState> = _categoriesState.asStateFlow()
 
-    private val _quizConfig = MutableStateFlow(QuizSetupConfig())
-    val quizConfig: StateFlow<QuizSetupConfig> = _quizConfig.asStateFlow()
+    val quizConfig: StateFlow<QuizSetupConfig> = userPreferencesRepository.quizConfigFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = QuizSetupConfig()
+        )
 
     init {
         fetchCategories()
@@ -64,19 +69,17 @@ class QuizLobbyViewModel @Inject constructor(
         }
     }
 
-    fun selectCategory(category: QuizCategory?) {
-        _quizConfig.update { it.copy(category = category) }
+    private fun updateConfig(transform: (QuizSetupConfig) -> QuizSetupConfig) {
+        viewModelScope.launch {
+            userPreferencesRepository.saveQuizConfig(transform(quizConfig.value))
+        }
     }
 
-    fun selectDifficulty(difficulty: QuizDifficulty) {
-        _quizConfig.update { it.copy(difficulty = difficulty) }
-    }
+    fun selectCategory(category: QuizCategory?) = updateConfig { it.copy(category = category) }
 
-    fun selectType(type: QuizType) {
-        _quizConfig.update { it.copy(type = type) }
-    }
+    fun selectDifficulty(difficulty: QuizDifficulty) = updateConfig { it.copy(difficulty = difficulty) }
 
-    fun selectMode(mode: QuizMode) {
-        _quizConfig.update { it.copy(mode = mode) }
-    }
+    fun selectType(type: QuizType) = updateConfig { it.copy(type = type) }
+
+    fun selectMode(mode: QuizMode) = updateConfig { it.copy(mode = mode) }
 }

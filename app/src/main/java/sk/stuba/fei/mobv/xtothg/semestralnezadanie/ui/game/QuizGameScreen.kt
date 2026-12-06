@@ -56,7 +56,7 @@ fun QuizGameScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(quizConfig) {
-        viewModel.startQuiz(quizConfig)
+        viewModel.startQuizIfNeeded(quizConfig)
     }
 
     LaunchedEffect(uiState) {

@@ -97,6 +97,11 @@ class GameViewModel @Inject constructor(
         QuizMode.MARATHON -> 50
     }
 
+    fun startQuizIfNeeded(config: QuizSetupConfig) {
+        if (::activeConfig.isInitialized) return
+        startQuiz(config)
+    }
+
     fun startQuiz(config: QuizSetupConfig) {
         stopTimer()
         advanceJob?.cancel()

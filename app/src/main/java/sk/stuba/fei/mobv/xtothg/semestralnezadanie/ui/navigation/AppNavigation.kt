@@ -151,9 +151,7 @@ fun AppNavigation(
                 QuizGameScreen(
                     quizConfig = mainViewModel.activeQuizConfig,
                     onNavigateToLobby = {
-                        navController.navigate(Screen.Lobby.route) {
-                            popUpTo(Screen.Game.route) { inclusive = true }
-                        }
+                        navController.popBackStack(Screen.Lobby.route, inclusive = false)
                     },
                     onQuizCompleted = { completedState ->
                         mainViewModel.completedQuizState = completedState
@@ -170,9 +168,7 @@ fun AppNavigation(
                     ResultsScreen(
                         completedState = completedState,
                         onNavigateToLobby = {
-                            navController.navigate(Screen.Lobby.route) {
-                                popUpTo(Screen.Results.route) { inclusive = true }
-                            }
+                            navController.popBackStack(Screen.Lobby.route, inclusive = false)
                         },
                         onNavigateToHistory = {
                             navController.navigate(Screen.History.route) {
