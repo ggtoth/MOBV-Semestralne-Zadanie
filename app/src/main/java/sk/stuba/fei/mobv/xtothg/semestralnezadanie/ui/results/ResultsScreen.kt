@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
@@ -250,17 +249,6 @@ fun ResultsScreen(
                     Icon(imageVector = Icons.AutoMirrored.Filled.List, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("View Quiz History")
-                }
-
-                OutlinedButton(
-                    onClick = onNavigateToLobby,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    Icon(imageVector = Icons.Default.Home, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Back to Lobby")
                 }
             }
         }
