@@ -21,7 +21,8 @@ import javax.inject.Inject
 data class UserAnswerRecord(
     val question: QuizQuestion,
     val selectedOption: String?,
-    val isCorrect: Boolean
+    val isCorrect: Boolean,
+    val timeSpentSeconds: Int
 )
 
 sealed interface GameUiState {
@@ -111,6 +112,7 @@ class GameViewModel @Inject constructor(
 
         _uiState.value = GameUiState.Loading
         fetchQuestionsBatch(amount = getBatchAmount(config.mode)) {
+            startTimeMillis = System.currentTimeMillis()
             displayCurrentQuestion()
         }
     }
@@ -218,6 +220,11 @@ class GameViewModel @Inject constructor(
 
         val question = currentState.question
         val isCorrect = !isTimeout && selectedOption != null && selectedOption == question.correctAnswer
+        val timeSpentSeconds = if (isTimeout) {
+            15
+        } else {
+            (15 - currentState.timeRemainingSeconds).coerceIn(0, 15)
+        }
 
         if (isCorrect) {
             score++
@@ -227,7 +234,8 @@ class GameViewModel @Inject constructor(
             UserAnswerRecord(
                 question = question,
                 selectedOption = selectedOption,
-                isCorrect = isCorrect
+                isCorrect = isCorrect,
+                timeSpentSeconds = timeSpentSeconds
             )
         )
 
@@ -302,7 +310,7 @@ class GameViewModel @Inject constructor(
                 options = record.question.allShuffledOptions,
                 selectedAnswer = record.selectedOption,
                 correctAnswer = record.question.correctAnswer,
-                timeSpentSeconds = 15,
+                timeSpentSeconds = record.timeSpentSeconds,
                 isCorrect = record.isCorrect
             )
         }

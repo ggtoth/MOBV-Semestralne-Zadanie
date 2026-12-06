@@ -140,13 +140,13 @@ private fun QuestionBreakdownCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Question $index",
+                    text = "Question $index - ${questionAnswer.timeSpentSeconds}s",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
                 val (statusText, statusBg) = when {
                     questionAnswer.isCorrect -> "Correct" to Color(0xFF2E7D32)
-                    questionAnswer.selectedAnswer == null -> "Timed Out (15s)" to MaterialTheme.colorScheme.error
+                    questionAnswer.selectedAnswer == null -> "Timed Out" to MaterialTheme.colorScheme.error
                     else -> "Incorrect" to MaterialTheme.colorScheme.error
                 }
                 StatusBadgeChip(
