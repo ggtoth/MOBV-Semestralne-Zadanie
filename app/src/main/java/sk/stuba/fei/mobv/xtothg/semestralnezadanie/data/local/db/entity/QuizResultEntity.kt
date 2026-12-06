@@ -2,6 +2,7 @@ package sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.QuizMode
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -22,6 +23,15 @@ data class QuizResultEntity(
 
 val QuizResultEntity.accuracyPercentage: Int
     get() = if (totalQuestions > 0) (correctAnswers * 100) / totalQuestions else 0
+
+val QuizResultEntity.qualifiesForStreak: Boolean
+    get() {
+        if (totalQuestions <= 0 || accuracyPercentage < 80) return false
+        if (gameMode.equals(QuizMode.MARATHON.name, ignoreCase = true)) {
+            return totalQuestions >= 4
+        }
+        return true
+    }
 
 val QuizResultEntity.formattedDuration: String
     get() {

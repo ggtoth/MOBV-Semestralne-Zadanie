@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -120,6 +121,7 @@ fun QuizGameScreen(
                     QuestionLayout(
                         state = state,
                         onOptionSelected = { option -> viewModel.selectOption(option) },
+                        onFinishQuiz = { viewModel.finishQuizEarly() },
                         onNavigateToLobby = onNavigateToLobby
                     )
                 }
@@ -132,6 +134,7 @@ fun QuizGameScreen(
 private fun QuestionLayout(
     state: GameUiState.Active,
     onOptionSelected: (String) -> Unit,
+    onFinishQuiz: () -> Unit,
     onNavigateToLobby: () -> Unit
 ) {
     Column(
@@ -244,13 +247,25 @@ private fun QuestionLayout(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(
-            onClick = onNavigateToLobby,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-        ) {
-            Text(text = "Exit to Lobby")
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(
+                onClick = onFinishQuiz,
+                enabled = state.canFinishQuiz,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(text = "Finish Quiz")
+            }
+
+            OutlinedButton(
+                onClick = onNavigateToLobby,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(text = "Exit to Lobby")
+            }
         }
     }
 }

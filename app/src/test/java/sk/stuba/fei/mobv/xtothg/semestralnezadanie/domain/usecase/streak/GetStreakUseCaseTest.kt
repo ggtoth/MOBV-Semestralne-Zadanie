@@ -17,14 +17,19 @@ class GetStreakUseCaseTest {
 
     private fun daysAgo(days: Long): LocalDate = today.minusDays(days)
 
-    private fun createQuizResult(date: LocalDate, correctAnswers: Int = 8, totalQuestions: Int = 10): QuizResultEntity {
+    private fun createQuizResult(
+        date: LocalDate,
+        correctAnswers: Int = 8,
+        totalQuestions: Int = 10,
+        gameMode: String = "CLASSIC"
+    ): QuizResultEntity {
         val timestamp = date.atStartOfDay(zoneId).toInstant().toEpochMilli()
         return QuizResultEntity(
             id = 0,
             timestamp = timestamp,
             category = "General Knowledge",
             difficulty = "EASY",
-            gameMode = "CLASSIC",
+            gameMode = gameMode,
             durationSeconds = 60,
             totalQuestions = totalQuestions,
             correctAnswers = correctAnswers,
@@ -119,6 +124,36 @@ class GetStreakUseCaseTest {
 
         assertEquals(2, streakInfo.currentStreak)
         assertTrue(streakInfo.isCompletedToday)
+    }
+
+    @Test
+    fun calculateStreak_marathonWithFewerThan4QuestionsOrLowAccuracy_doesNotQualify() {
+        val results = listOf(
+            createQuizResult(daysAgo(0), correctAnswers = 3, totalQuestions = 3, gameMode = "MARATHON"), // 100% but < 4 questions
+            createQuizResult(daysAgo(0), correctAnswers = 3, totalQuestions = 4, gameMode = "MARATHON")  // 75% < 80%
+        )
+        val streakInfo = useCase.calculateStreak(results, zoneId, today)
+
+        assertEquals(0, streakInfo.currentStreak)
+        assertFalse(streakInfo.isCompletedToday)
+    }
+
+    @Test
+    fun calculateStreak_marathonWith4OrMoreQuestionsAnd80Percent_qualifies() {
+        val earlyFinish = listOf(
+            createQuizResult(daysAgo(0), correctAnswers = 4, totalQuestions = 4, gameMode = "MARATHON") // 100% and >= 4
+        )
+        val missedFifth = listOf(
+            createQuizResult(daysAgo(0), correctAnswers = 4, totalQuestions = 5, gameMode = "MARATHON") // 80% and >= 4
+        )
+
+        val earlyFinishStreak = useCase.calculateStreak(earlyFinish, zoneId, today)
+        val missedFifthStreak = useCase.calculateStreak(missedFifth, zoneId, today)
+
+        assertEquals(1, earlyFinishStreak.currentStreak)
+        assertTrue(earlyFinishStreak.isCompletedToday)
+        assertEquals(1, missedFifthStreak.currentStreak)
+        assertTrue(missedFifthStreak.isCompletedToday)
     }
 }
 

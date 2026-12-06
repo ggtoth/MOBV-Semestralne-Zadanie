@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.qualifiesForStreak
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game.GameUiState
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.util.QuizShareUtils
 
@@ -198,9 +199,14 @@ fun ResultsScreen(
                         label = "Game Mode",
                         value = if (completedState.isMarathonMode) "Marathon Mode" else "Classic Mode"
                     )
+                    val streakStatusText = when {
+                        completedState.quizResult.qualifiesForStreak -> "Qualifies for Streak!"
+                        completedState.isMarathonMode -> "Needs 4+ Questions & 80%"
+                        else -> "Needs 80% for Streak"
+                    }
                     StatRow(
                         label = "Daily Streak Status",
-                        value = if (accuracyPercent >= 80) "Qualifies for Streak!" else "Needs 80% for Streak"
+                        value = streakStatusText
                     )
                 }
             }

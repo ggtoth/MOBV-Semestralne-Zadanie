@@ -43,6 +43,9 @@ sealed interface GameUiState {
         val score: Int = 0,
         val isMarathonMode: Boolean = false
     ) : GameUiState {
+        val canFinishQuiz: Boolean
+            get() = currentQuestionIndex > 0 || isAnswerSubmitted
+
         override val topBarTitle: String
             get() = if (isMarathonMode) {
                 "Marathon - Q ${currentQuestionIndex + 1}"
@@ -82,9 +85,11 @@ class GameViewModel @Inject constructor(
     private var score = 0
     private var startTimeMillis = 0L
     private var timerJob: Job? = null
+    private var advanceJob: Job? = null
     private val answerRecords = mutableListOf<UserAnswerRecord>()
     private lateinit var activeConfig: QuizSetupConfig
     private var isFetchingMoreMarathonQuestions = false
+    private var isQuizFinished = false
 
     private fun getBatchAmount(mode: QuizMode): Int = when (mode) {
         QuizMode.CLASSIC -> 10
@@ -93,6 +98,8 @@ class GameViewModel @Inject constructor(
 
     fun startQuiz(config: QuizSetupConfig) {
         stopTimer()
+        advanceJob?.cancel()
+        advanceJob = null
         activeConfig = config
         startTimeMillis = System.currentTimeMillis()
         currentQuestionIndex = 0
@@ -100,6 +107,7 @@ class GameViewModel @Inject constructor(
         answerRecords.clear()
         questionsList.clear()
         isFetchingMoreMarathonQuestions = false
+        isQuizFinished = false
 
         _uiState.value = GameUiState.Loading
         fetchQuestionsBatch(amount = getBatchAmount(config.mode)) {
@@ -230,7 +238,8 @@ class GameViewModel @Inject constructor(
             score = score
         )
 
-        viewModelScope.launch {
+        advanceJob?.cancel()
+        advanceJob = viewModelScope.launch {
             delay(1500L) // Pause to show answer / timeout resolution
 
             if (activeConfig.mode == QuizMode.MARATHON && !isCorrect) {
@@ -240,6 +249,11 @@ class GameViewModel @Inject constructor(
                 advanceToNextQuestion()
             }
         }
+    }
+
+    fun finishQuizEarly() {
+        if (answerRecords.isEmpty() || isQuizFinished) return
+        finishQuiz()
     }
 
     private fun advanceToNextQuestion() {
@@ -252,12 +266,20 @@ class GameViewModel @Inject constructor(
     }
 
     private fun finishQuiz() {
+        if (isQuizFinished) return
+        isQuizFinished = true
         stopTimer()
+        advanceJob?.cancel()
+        advanceJob = null
         val duration = (System.currentTimeMillis() - startTimeMillis) / 1000L
         val finalAnswers = answerRecords.toList()
         val finalScore = score
-        val totalPlayed = finalAnswers.size
-        val incorrectCount = totalPlayed - finalScore
+        val totalQuestions = if (activeConfig.mode == QuizMode.CLASSIC) {
+            getBatchAmount(QuizMode.CLASSIC)
+        } else {
+            finalAnswers.size
+        }
+        val incorrectCount = (totalQuestions - finalScore).coerceAtLeast(0)
 
         val categoryName = activeConfig.category?.name ?: "All Categories"
         val difficultyName = activeConfig.difficulty.name
@@ -269,7 +291,7 @@ class GameViewModel @Inject constructor(
             difficulty = difficultyName,
             gameMode = modeName,
             durationSeconds = duration,
-            totalQuestions = totalPlayed,
+            totalQuestions = totalQuestions,
             correctAnswers = finalScore,
             incorrectAnswers = incorrectCount
         )
@@ -295,11 +317,11 @@ class GameViewModel @Inject constructor(
             quizLocalRepository.saveQuizResult(quizResultEntity, questionAnswerEntities)
 
             _uiState.value = GameUiState.Completed(
-                finalScore = score,
-                totalQuestionsPlayed = answerRecords.size,
+                finalScore = finalScore,
+                totalQuestionsPlayed = totalQuestions,
                 durationSeconds = duration,
                 isMarathonMode = (activeConfig.mode == QuizMode.MARATHON),
-                answersSummary = answerRecords.toList(),
+                answersSummary = finalAnswers,
                 quizResult = quizResultEntity,
                 isNewPersonalBest = isPersonalBest
             )
@@ -309,5 +331,6 @@ class GameViewModel @Inject constructor(
     override fun onCleared() {
         super.onCleared()
         stopTimer()
+        advanceJob?.cancel()
     }
 }

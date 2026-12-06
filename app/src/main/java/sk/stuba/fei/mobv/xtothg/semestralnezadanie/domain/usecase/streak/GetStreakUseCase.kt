@@ -3,7 +3,7 @@ package sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.usecase.streak
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultEntity
-import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.accuracyPercentage
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.qualifiesForStreak
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.repository.QuizLocalRepository
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.streak.StreakInfo
 import java.time.Instant
@@ -31,9 +31,9 @@ class GetStreakUseCase @Inject constructor(
         zoneId: ZoneId = ZoneOffset.UTC,
         today: LocalDate = LocalDate.now(zoneId)
     ): StreakInfo {
-        // Filter for valid quiz results stored in Room DB with accuracy >= 80% in UTC calendar dates
+        // Filter for valid quiz results stored in Room DB qualifying for streak in UTC calendar dates
         val validDates = results
-            .filter { it.totalQuestions > 0 && it.accuracyPercentage >= 80 }
+            .filter { it.qualifiesForStreak }
             .map { Instant.ofEpochMilli(it.timestamp).atZone(zoneId).toLocalDate() }
             .toSet()
 
