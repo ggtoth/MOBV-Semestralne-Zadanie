@@ -1,11 +1,16 @@
 package sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.usecase.streak
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultEntity
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.qualifiesForStreak
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.repository.QuizLocalRepository
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.streak.StreakInfo
+import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -19,14 +24,26 @@ class GetStreakUseCase @Inject constructor(
 ) {
     operator fun invoke(
         zoneId: ZoneId = ZoneOffset.UTC,
-        today: LocalDate? = null
+        today: LocalDate? = null,
+        clock: Clock = Clock.system(zoneId)
     ): Flow<StreakInfo> {
-        return repository.getAllQuizResultsWithAnswers().map { resultsWithAnswers ->
+        val dates = if (today != null) flowOf(today) else currentDateFlow(zoneId, clock)
+        return combine(repository.getAllQuizResultsWithAnswers(), dates) { resultsWithAnswers, date ->
             calculateStreak(
                 results = resultsWithAnswers.map { it.quizResult },
                 zoneId = zoneId,
-                today = today ?: LocalDate.now(zoneId)
+                today = date
             )
+        }
+    }
+
+    private fun currentDateFlow(zoneId: ZoneId, clock: Clock): Flow<LocalDate> = flow {
+        while (true) {
+            val now = clock.instant()
+            val date = now.atZone(zoneId).toLocalDate()
+            emit(date)
+            val nextMidnight = date.plusDays(1).atStartOfDay(zoneId).toInstant()
+            delay(Duration.between(now, nextMidnight).toMillis().coerceAtLeast(1L))
         }
     }
 

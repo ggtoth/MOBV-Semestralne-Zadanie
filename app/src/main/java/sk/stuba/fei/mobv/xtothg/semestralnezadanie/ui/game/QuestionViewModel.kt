@@ -3,7 +3,9 @@ package sk.stuba.fei.mobv.xtothg.semestralnezadanie.ui.game
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -55,7 +57,14 @@ sealed interface GameUiState {
             }
     }
 
-    data class Error(val message: String) : GameUiState {
+    object LoadingMore : GameUiState {
+        override val topBarTitle: String = "Marathon"
+    }
+
+    data class Error(
+        val message: String,
+        val isMarathonRefill: Boolean = false
+    ) : GameUiState {
         override val topBarTitle: String = "Quiz Error"
     }
 
@@ -89,7 +98,8 @@ class GameViewModel @Inject constructor(
     private var advanceJob: Job? = null
     private val answerRecords = mutableListOf<UserAnswerRecord>()
     private lateinit var activeConfig: QuizSetupConfig
-    private var isFetchingMoreMarathonQuestions = false
+    private var fetchJob: Job? = null
+    private var marathonFetchError: String? = null
     private var isQuizFinished = false
 
     private fun getBatchAmount(mode: QuizMode): Int = when (mode) {
@@ -106,53 +116,79 @@ class GameViewModel @Inject constructor(
         stopTimer()
         advanceJob?.cancel()
         advanceJob = null
+        fetchJob?.cancel()
+        fetchJob = null
         activeConfig = config
         startTimeMillis = System.currentTimeMillis()
         currentQuestionIndex = 0
         score = 0
         answerRecords.clear()
         questionsList.clear()
-        isFetchingMoreMarathonQuestions = false
+        marathonFetchError = null
         isQuizFinished = false
 
         _uiState.value = GameUiState.Loading
-        fetchQuestionsBatch(amount = getBatchAmount(config.mode)) {
-            startTimeMillis = System.currentTimeMillis()
-            displayCurrentQuestion()
-        }
+        fetchQuestionsBatch()
     }
 
     fun retryQuiz() {
-        if (::activeConfig.isInitialized) {
+        val state = _uiState.value
+        if (state !is GameUiState.Error) return
+
+        if (state.isMarathonRefill) {
+            marathonFetchError = null
+            loadMoreQuestions()
+        } else if (::activeConfig.isInitialized) {
             startQuiz(activeConfig)
         }
     }
 
-    private fun fetchQuestionsBatch(amount: Int, onComplete: () -> Unit = {}) {
-        viewModelScope.launch {
-            try {
-                quizNetworkRepository.getQuestions(
-                    amount = amount,
-                    categoryId = activeConfig.category?.id,
-                    difficulty = activeConfig.difficulty.apiValue,
-                    type = activeConfig.type.apiValue
-                ).onSuccess { fetchedQuestions ->
-                    if (fetchedQuestions.isEmpty() && questionsList.isEmpty()) {
-                        _uiState.value = GameUiState.Error("No questions returned for this configuration.")
-                        return@launch
-                    }
-                    questionsList.addAll(fetchedQuestions)
-                    onComplete()
-                }.onFailure { exception ->
-                    if (questionsList.isEmpty()) {
-                        _uiState.value = GameUiState.Error(
-                            exception.localizedMessage ?: "Failed to fetch quiz questions."
-                        )
-                    }
-                }
-            } finally {
-                isFetchingMoreMarathonQuestions = false
+    private fun fetchQuestionsBatch() {
+        if (fetchJob?.isActive == true || isQuizFinished) return
+
+        fetchJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            val result = quizNetworkRepository.getQuestions(
+                amount = getBatchAmount(activeConfig.mode),
+                categoryId = activeConfig.category?.id,
+                difficulty = activeConfig.difficulty.apiValue,
+                type = activeConfig.type.apiValue
+            )
+            coroutineContext.ensureActive()
+
+            val fetchedQuestions = result.getOrElse { exception ->
+                handleBatchError(exception.localizedMessage ?: "Failed to fetch quiz questions.")
+                return@launch
             }
+            if (fetchedQuestions.isEmpty()) {
+                handleBatchError("No questions returned for this configuration.")
+                return@launch
+            }
+
+            val needsQuestion = currentQuestionIndex >= questionsList.size
+            if (questionsList.isEmpty()) startTimeMillis = System.currentTimeMillis()
+            questionsList.addAll(fetchedQuestions)
+            marathonFetchError = null
+            if (needsQuestion) displayCurrentQuestion()
+        }
+        fetchJob?.start()
+    }
+
+    private fun handleBatchError(message: String) {
+        val isRefill = questionsList.isNotEmpty()
+        if (isRefill) marathonFetchError = message
+        if (currentQuestionIndex >= questionsList.size) {
+            _uiState.value = GameUiState.Error(message, isMarathonRefill = isRefill)
+        }
+    }
+
+    private fun loadMoreQuestions() {
+        stopTimer()
+        val error = marathonFetchError
+        if (error != null) {
+            _uiState.value = GameUiState.Error(error, isMarathonRefill = true)
+        } else {
+            _uiState.value = GameUiState.LoadingMore
+            fetchQuestionsBatch()
         }
     }
 
@@ -176,9 +212,10 @@ class GameViewModel @Inject constructor(
 
         // Background prefetch for Marathon mode when 10 or fewer buffer questions remain
         val remainingBuffer = questionsList.size - currentQuestionIndex
-        if (activeConfig.mode == QuizMode.MARATHON && remainingBuffer <= 10 && !isFetchingMoreMarathonQuestions) {
-            isFetchingMoreMarathonQuestions = true
-            fetchQuestionsBatch(amount = getBatchAmount(activeConfig.mode))
+        if (activeConfig.mode == QuizMode.MARATHON && remainingBuffer <= 10 &&
+            marathonFetchError == null
+        ) {
+            fetchQuestionsBatch()
         }
     }
 
@@ -271,10 +308,10 @@ class GameViewModel @Inject constructor(
 
     private fun advanceToNextQuestion() {
         currentQuestionIndex++
-        if (currentQuestionIndex >= questionsList.size) {
-            finishQuiz()
-        } else {
-            displayCurrentQuestion()
+        when {
+            currentQuestionIndex < questionsList.size -> displayCurrentQuestion()
+            activeConfig.mode == QuizMode.MARATHON -> loadMoreQuestions()
+            else -> finishQuiz()
         }
     }
 
@@ -284,6 +321,8 @@ class GameViewModel @Inject constructor(
         stopTimer()
         advanceJob?.cancel()
         advanceJob = null
+        fetchJob?.cancel()
+        fetchJob = null
         val duration = (System.currentTimeMillis() - startTimeMillis) / 1000L
         val finalAnswers = answerRecords.toList()
         val finalScore = score

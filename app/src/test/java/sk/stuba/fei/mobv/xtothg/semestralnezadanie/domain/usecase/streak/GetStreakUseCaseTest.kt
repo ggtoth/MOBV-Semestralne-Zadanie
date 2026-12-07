@@ -1,14 +1,26 @@
 package sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.usecase.streak
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultEntity
 import sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.repository.QuizLocalRepository
+import sk.stuba.fei.mobv.xtothg.semestralnezadanie.domain.model.streak.StreakInfo
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class GetStreakUseCaseTest {
 
     private val useCase = GetStreakUseCase(repository = QuizLocalRepository(quizDao = FakeQuizDao()))
@@ -155,12 +167,51 @@ class GetStreakUseCaseTest {
         assertEquals(1, missedFifthStreak.currentStreak)
         assertTrue(missedFifthStreak.isCompletedToday)
     }
+    @Test
+    fun streakFlow_refreshesAtMidnightAndResetsAfterMissedDay_withoutDatabaseChanges() = runTest {
+        val repository = QuizLocalRepository(FakeQuizDao(listOf(createQuizResult(today))))
+        val useCase = GetStreakUseCase(repository)
+        val start = today.atTime(23, 59, 59).atZone(zoneId).toInstant()
+        val clock = SchedulerClock(testScheduler, start, zoneId)
+        val states = mutableListOf<StreakInfo>()
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            useCase(zoneId = zoneId, clock = clock).toList(states)
+        }
+        runCurrent()
+        assertTrue(states.last().isCompletedToday)
+        assertEquals(1, states.last().currentStreak)
+
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertFalse(states.last().isCompletedToday)
+        assertEquals(1, states.last().currentStreak)
+
+        advanceTimeBy(86_400_000)
+        runCurrent()
+        assertFalse(states.last().isCompletedToday)
+        assertEquals(0, states.last().currentStreak)
+    }
 }
 
-private class FakeQuizDao : sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.dao.QuizDao {
+private class SchedulerClock(
+    private val scheduler: TestCoroutineScheduler,
+    private val start: Instant,
+    private val zoneId: ZoneId
+) : Clock() {
+    override fun instant(): Instant = start.plusMillis(scheduler.currentTime)
+    override fun getZone(): ZoneId = zoneId
+    override fun withZone(zone: ZoneId): Clock = SchedulerClock(scheduler, start, zone)
+}
+
+private class FakeQuizDao(
+    private val results: List<QuizResultEntity> = emptyList()
+) : sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.dao.QuizDao {
     override suspend fun insertQuizResult(quizResult: QuizResultEntity): Long = 0
     override suspend fun insertQuestionAnswers(answers: List<sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuestionAnswerEntity>) {}
-    override fun getAllQuizResultsWithAnswers() = kotlinx.coroutines.flow.flowOf(emptyList<sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultWithAnswers>())
+    override fun getAllQuizResultsWithAnswers() = kotlinx.coroutines.flow.flowOf(
+        results.map { sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultWithAnswers(it, emptyList()) }
+    )
     override fun getQuizResultWithAnswersById(id: Long) = kotlinx.coroutines.flow.flowOf(null)
     override fun getQuizResultsSortedByScore() = kotlinx.coroutines.flow.flowOf(emptyList<sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultWithAnswers>())
     override fun getQuizResultsSortedByDuration() = kotlinx.coroutines.flow.flowOf(emptyList<sk.stuba.fei.mobv.xtothg.semestralnezadanie.data.local.db.entity.QuizResultWithAnswers>())

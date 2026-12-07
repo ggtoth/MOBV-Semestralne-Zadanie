@@ -94,6 +94,24 @@ fun QuizGameScreen(
                     }
                 }
 
+                is GameUiState.LoadingMore -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(48.dp))
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Text("Loading more questions…")
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Button(onClick = viewModel::finishQuizEarly) {
+                            Text("Finish Quiz")
+                        }
+                    }
+                }
+
                 is GameUiState.Error -> {
                     Column(
                         modifier = Modifier
@@ -113,6 +131,17 @@ fun QuizGameScreen(
                             Icon(imageVector = Icons.Default.Refresh, contentDescription = null)
                             Spacer(modifier = Modifier.height(8.dp))
                             Text("Retry Network")
+                        }
+                        if (state.isMarathonRefill) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "Your progress is preserved. Retry to continue or finish your quiz.",
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            OutlinedButton(onClick = viewModel::finishQuizEarly) {
+                                Text("Finish Quiz")
+                            }
                         }
                     }
                 }

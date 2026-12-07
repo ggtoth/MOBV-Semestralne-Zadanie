@@ -224,7 +224,7 @@ fun ResultsScreen(
                 ) {
                     Icon(imageVector = Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Play Another Quiz")
+                    Text("Return & Play Again")
                 }
 
                 Button(
