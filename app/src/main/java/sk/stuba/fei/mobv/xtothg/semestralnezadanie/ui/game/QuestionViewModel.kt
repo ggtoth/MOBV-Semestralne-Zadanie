@@ -362,8 +362,8 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch {
             var isPersonalBest = false
             if (activeConfig.mode == QuizMode.MARATHON) {
-                val previousBest = quizLocalRepository.getMarathonPersonalBestScoreOnce()
-                isPersonalBest = previousBest != null && finalScore > previousBest
+                val previousBest = quizLocalRepository.getMarathonPersonalBestScoreOnce() ?: 0
+                isPersonalBest = finalScore > previousBest
             }
 
             quizLocalRepository.saveQuizResult(quizResultEntity, questionAnswerEntities)
