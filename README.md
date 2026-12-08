@@ -31,6 +31,94 @@ Obrazovky v Compose zobrazujú stav z ViewModelov a posielajú im akcie použív
 ViewModely riadia logiku a cez repozitáre čítajú alebo ukladajú údaje.
 Repozitáre pracujú s databázou Room, API cez Retrofit + Gson a nastaveniami v DataStore.
 
+## Stavový diagram kvízu
+```mermaid
+stateDiagram-v2
+    [*] --> Lobby
+    Lobby --> LoadingQuestions: Start quiz with selected settings
+    LoadingQuestions --> Question: Questions loaded
+    LoadingQuestions --> Error: Loading failed
+    Error --> LoadingQuestions: Retry loading
+
+    Question --> AnswerReview: Answer selected or timer expires
+    AnswerReview --> Question: Classic mode, next question
+    AnswerReview --> FinishQuiz: Classic mode, last question
+    AnswerReview --> Question: Marathon, correct answer
+    AnswerReview --> LoadingMore: Marathon, correct answer and batch exhausted
+    AnswerReview --> FinishQuiz: Marathon, wrong answer or timeout
+
+    Question --> FinishQuiz: Finish early after at least one answer
+    LoadingMore --> Question: More questions loaded
+    LoadingMore --> Error: Loading more questions failed
+    Error --> LoadingMore: Retry loading next batch
+    LoadingMore --> FinishQuiz: Finish quiz
+    Error --> FinishQuiz: Finish quiz if answers are available
+
+    state "finishQuiz()" as FinishQuiz
+    FinishQuiz --> Completed: Save result and answers
+    Completed --> Results: Navigate to results
+    Results --> Lobby: Return to lobby
+```
+
+## Tok dát v aplikácii
+```mermaid
+flowchart LR
+    Player -->|actions| ComposeUI[Compose screens]
+    ComposeUI -->|events| ViewModels
+    ViewModels -->|requests and subscriptions| Repositories
+    Repositories -->|queries and transactions| Room
+    Room -->|results and Flow updates| Repositories
+    Repositories -->|HTTP requests| Retrofit
+    Retrofit -->|API requests| OpenTriviaDB[Open Trivia DB]
+    OpenTriviaDB -->|JSON responses| Retrofit
+    Repositories -->|read and write preferences| DataStore
+    DataStore -->|saved preferences| Repositories
+    Repositories -->|data and Flow| ViewModels
+    ViewModels -->|StateFlow UI state| ComposeUI
+```
+
+## Postup pri vytvorení osobného rekordu
+```mermaid
+sequenceDiagram
+    actor Player
+    participant GameViewModel
+    participant QuizLocalRepository as Repository
+    participant Room
+    participant QuizGameScreen
+    participant AppNavigation
+    participant ResultsScreen
+
+    alt Player finishes early after an answer
+        Player->>GameViewModel: finishQuizEarly()
+    else Classic quiz reaches its last question
+        GameViewModel->>GameViewModel: finishQuiz()
+    else Marathon answer is wrong or times out
+        GameViewModel->>GameViewModel: finishQuiz()
+    end
+    GameViewModel->>GameViewModel: Calculate score and prepare result
+    alt Marathon mode
+        GameViewModel->>Repository: getMarathonPersonalBestScoreOnce()
+        Repository->>Room: Query previous marathon best
+        Room-->>Repository: Previous score or null
+        Repository-->>GameViewModel: Previous score
+        GameViewModel->>GameViewModel: Compare final score with previous best
+    else Classic mode
+        GameViewModel->>GameViewModel: Set isNewPersonalBest to false
+    end
+    GameViewModel->>Repository: saveQuizResult(result, answers)
+    Repository->>Room: insertFullQuizResult()
+    Room-->>Repository: Saved
+    Repository-->>GameViewModel: Save complete
+    GameViewModel-->>QuizGameScreen: GameUiState.Completed
+    QuizGameScreen->>AppNavigation: onQuizCompleted(completedState)
+    AppNavigation->>ResultsScreen: Navigate to results
+    alt New marathon record
+        ResultsScreen-->>Player: Show personal-best dialog
+    else No new record
+        ResultsScreen-->>Player: Show results without dialog
+    end
+```
+
 ## Databáza Room
 
 Výsledok a jeho odpovede sa ukladajú spolu v jednej transakcii.

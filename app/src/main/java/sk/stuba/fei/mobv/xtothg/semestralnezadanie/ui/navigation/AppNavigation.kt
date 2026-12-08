@@ -94,90 +94,90 @@ fun AppNavigation(
                 navController = navController,
                 startDestination = startDestination
             ) {
-            composable(Screen.Onboarding.route) {
-                OnboardingScreen(
-                    onOnboardingFinished = {
-                        navController.navigate(Screen.Lobby.route) {
-                            popUpTo(Screen.Onboarding.route) { inclusive = true }
-                        }
-                    }
-                )
-            }
-
-            composable(Screen.Lobby.route) {
-                LobbyScreen(
-                    userProfile = profile,
-                    onNavigateToProfile = {
-                        navController.navigate(Screen.Profile.route)
-                    },
-                    onNavigateToHistory = {
-                        navController.navigate(Screen.History.route)
-                    },
-                    onStartQuiz = { config ->
-                        mainViewModel.activeQuizConfig = config
-                        navController.navigate(Screen.Game.route)
-                    }
-                )
-            }
-
-            composable(Screen.Profile.route) {
-                ProfileScreen(
-                    onNavigateBack = {
-                        navController.popBackStack()
-                    }
-                )
-            }
-
-            composable(Screen.History.route) {
-                HistoryScreen(
-                    onNavigateBack = {
-                        navController.popBackStack()
-                    },
-                    onSelectQuizResult = { quizId ->
-                        navController.navigate(Screen.QuizDetail.createRoute(quizId))
-                    }
-                )
-            }
-
-            composable(Screen.QuizDetail.route) {
-                QuizDetailScreen(
-                    onNavigateBack = {
-                        navController.popBackStack()
-                    }
-                )
-            }
-
-            composable(Screen.Game.route) {
-                QuizGameScreen(
-                    quizConfig = mainViewModel.activeQuizConfig,
-                    onNavigateToLobby = {
-                        navController.popBackStack(Screen.Lobby.route, inclusive = false)
-                    },
-                    onQuizCompleted = { completedState ->
-                        mainViewModel.completedQuizState = completedState
-                        navController.navigate(Screen.Results.route) {
-                            popUpTo(Screen.Game.route) { inclusive = true }
-                        }
-                    }
-                )
-            }
-
-            composable(Screen.Results.route) {
-                val completedState = mainViewModel.completedQuizState
-                if (completedState != null) {
-                    ResultsScreen(
-                        completedState = completedState,
-                        onNavigateToLobby = {
-                            navController.popBackStack(Screen.Lobby.route, inclusive = false)
-                        },
-                        onNavigateToHistory = {
-                            navController.navigate(Screen.History.route) {
-                                popUpTo(Screen.Results.route) { inclusive = true }
+                composable(Screen.Onboarding.route) {
+                    OnboardingScreen(
+                        onOnboardingFinished = {
+                            navController.navigate(Screen.Lobby.route) {
+                                popUpTo(Screen.Onboarding.route) { inclusive = true }
                             }
                         }
                     )
                 }
-            }
+
+                composable(Screen.Lobby.route) {
+                    LobbyScreen(
+                        userProfile = profile,
+                        onNavigateToProfile = {
+                            navController.navigate(Screen.Profile.route)
+                        },
+                        onNavigateToHistory = {
+                            navController.navigate(Screen.History.route)
+                        },
+                        onStartQuiz = { config ->
+                            mainViewModel.activeQuizConfig = config
+                            navController.navigate(Screen.Game.route)
+                        }
+                    )
+                }
+
+                composable(Screen.Profile.route) {
+                    ProfileScreen(
+                        onNavigateBack = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                composable(Screen.History.route) {
+                    HistoryScreen(
+                        onNavigateBack = {
+                            navController.popBackStack()
+                        },
+                        onSelectQuizResult = { quizId ->
+                            navController.navigate(Screen.QuizDetail.createRoute(quizId))
+                        }
+                    )
+                }
+
+                composable(Screen.QuizDetail.route) {
+                    QuizDetailScreen(
+                        onNavigateBack = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                composable(Screen.Game.route) {
+                    QuizGameScreen(
+                        quizConfig = mainViewModel.activeQuizConfig,
+                        onNavigateToLobby = {
+                            navController.popBackStack(Screen.Lobby.route, inclusive = false)
+                        },
+                        onQuizCompleted = { completedState ->
+                            mainViewModel.completedQuizState = completedState
+                            navController.navigate(Screen.Results.route) {
+                                popUpTo(Screen.Game.route) { inclusive = true }
+                            }
+                        }
+                    )
+                }
+
+                composable(Screen.Results.route) {
+                    val completedState = mainViewModel.completedQuizState
+                    if (completedState != null) {
+                        ResultsScreen(
+                            completedState = completedState,
+                            onNavigateToLobby = {
+                                navController.popBackStack(Screen.Lobby.route, inclusive = false)
+                            },
+                            onNavigateToHistory = {
+                                navController.navigate(Screen.History.route) {
+                                    popUpTo(Screen.Results.route) { inclusive = true }
+                                }
+                            }
+                        )
+                    }
+                }
             }
         }
     }
