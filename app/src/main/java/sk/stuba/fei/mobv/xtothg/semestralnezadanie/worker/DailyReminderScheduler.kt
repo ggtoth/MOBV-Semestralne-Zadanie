@@ -10,8 +10,8 @@ import java.util.concurrent.TimeUnit
 
 object DailyReminderScheduler {
 
-    var targetHour: Int? = null    // Set hour (0..23) or null
-    var targetMinute: Int? = null   // Set minute (0..59) or null
+    var targetHour: Int? = 10    // Set hour (0..23) or null
+    var targetMinute: Int? = 0   // Set minute (0..59) or null
 
     fun scheduleDailyReminder(context: Context) {
         val builder = PeriodicWorkRequestBuilder<DailyReminderWorker>(1, TimeUnit.DAYS)
